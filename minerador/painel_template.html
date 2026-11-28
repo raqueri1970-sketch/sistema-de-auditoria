@@ -179,6 +179,40 @@ th[data-act]:hover{color:var(--txt)}
 .mini-n small{color:var(--sub);font-size:11px;white-space:nowrap}
 .tab-ficha{overflow:auto;padding:0 18px 12px}
 .ficha-met div[data-act]:hover{box-shadow:inset 0 0 0 1px var(--pri2)}
+.buscas{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:16px}
+.buscas>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.buscas>summary::-webkit-details-marker{display:none}
+.buscas>summary h2{font-size:15px;margin:0;flex:1;min-width:200px}
+.buscas>summary .seta{transition:transform .15s;color:var(--sub)}
+.buscas[open]>summary .seta{transform:rotate(90deg)}
+.b-corpo{padding:0 16px 16px;border-top:1px solid var(--line)}
+.b-form{display:grid;grid-template-columns:2fr 1.4fr 80px auto;gap:8px;margin:14px 0 6px}
+.b-form input,.b-form select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font:inherit;min-width:0}
+.b-form input:focus,.b-form select:focus{outline:2px solid var(--pri2);border-color:var(--pri2)}
+.b-dica{font-size:12px;color:var(--sub);min-height:18px;margin-bottom:8px}
+.b-dica.warn{color:var(--warn)}
+.b-barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.b-barra button{background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.b-barra button:hover{border-color:var(--pri2)}
+.b-barra .st{margin-left:auto;font-size:12px;color:var(--sub)}
+.b-barra .st.ok{color:var(--ok)}.b-barra .st.er{color:var(--warn)}
+.b-grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.b-grupo{background:var(--chip);border-radius:8px;padding:8px 10px;border:1px solid transparent}
+.b-grupo.off{opacity:.55}
+.b-gtopo{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.b-gtopo b{flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-gtopo small{color:var(--sub);font-size:11px;white-space:nowrap}
+.b-termos{display:flex;flex-wrap:wrap;gap:5px}
+.b-t{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:3px 4px 3px 8px;font-size:12px}
+.b-t.off{opacity:.5;text-decoration:line-through}
+.b-t.hit{border-color:var(--pri2)}
+.b-t label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.b-t .pais{font-size:10px;color:var(--sub)}
+.b-t .res{font-size:10.5px;color:var(--ok);font-weight:700}
+.b-x{background:none;border:0;color:var(--sub);cursor:pointer;font-size:15px;line-height:1;padding:0 4px;border-radius:50%}
+.b-x:hover{color:#ff7b72;background:#2a1414}
+.buscas input[type=checkbox]{accent-color:var(--pri2);width:15px;height:15px;margin:0;cursor:pointer}
+@media (max-width:700px){.b-form{grid-template-columns:1fr 1fr}.b-form #bAdd,.b-form #bTxt{grid-column:1/-1}.b-grupos{grid-template-columns:1fr}}
 footer{color:var(--sub);font-size:12px;text-align:center;margin-top:24px}
 a{color:var(--pri)}
 </style>
@@ -214,6 +248,25 @@ a{color:var(--pri)}
   </section>
 
   <section class="kpis" id="kpis"></section>
+
+  <details class="buscas" id="buscas">
+    <summary><span class="seta">▶</span><h2>Buscas da mineração — o que o minerador vai procurar</h2><span class="pill" id="bResumo">carregando…</span></summary>
+    <div class="b-corpo">
+      <div class="b-form">
+        <input id="bTxt" placeholder="Escreva a dor ou o item (ex.: knee pain, hair loss)" autocomplete="off" aria-label="Dor ou item para buscar">
+        <input id="bDor" list="bDores" placeholder="Dor (grupo) — opcional" autocomplete="off" aria-label="Dor (grupo)">
+        <select id="bPais" aria-label="País"><option>US</option><option>BR</option><option>MX</option><option>ES</option><option>GB</option><option>CA</option><option>AU</option></select>
+        <button class="btn" id="bAdd">+ Incluir busca</button>
+      </div>
+      <datalist id="bDores"></datalist>
+      <div class="b-dica" id="bDica">Digite para procurar na lista. Se não existir, clique em "+ Incluir busca". Marque ✓ o que deve ser pesquisado na próxima mineração.</div>
+      <div class="b-barra">
+        <button id="bTodas">Marcar todas</button><button id="bNenhuma">Desmarcar todas</button>
+        <span class="st" id="bSt"></span>
+      </div>
+      <div class="b-grupos" id="bLista"></div>
+    </div>
+  </details>
 
   <section class="filtros">
     <label>Dor<select id="fDor"><option value="">Todas</option></select></label>
@@ -577,6 +630,109 @@ function aba(nome) {
   $('anun').style.display = nome === 'anun' ? '' : 'none';
 }
 document.querySelectorAll('.abas button').forEach(b => b.onclick = () => aba(b.dataset.aba));
+/* ---------------- BUSCAS DA MINERAÇÃO (lista na nuvem, lida pelo minerador ao rodar) ---------------- */
+const CHAVE_PC = /*CHAVE*/null/*FIMCHAVE*/;
+const API_BUSCAS = 'https://tazyeczbbgspqbyluynf.supabase.co/functions/v1/minerador-api';
+let BUSCAS = null;
+const chaveApi = () => { try { if (typeof CHAVE !== 'undefined' && CHAVE) return CHAVE; } catch (e) {} return CHAVE_PC; };
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function bStatus(txt, cls) { $('bSt').textContent = txt; $('bSt').className = 'st ' + (cls || ''); }
+async function apiBuscas(op, dados) {
+  const k = chaveApi();
+  if (!k) throw new Error('sem chave');
+  const r = op ? await fetch(API_BUSCAS, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-minerador-chave': k},
+                                          body: JSON.stringify({acao: 'buscas', op, dados})})
+               : await fetch(API_BUSCAS + '?acao=buscas', {headers: {'x-minerador-chave': k}, cache: 'no-store'});
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !Array.isArray(j)) throw new Error((j && j.erro) || 'http ' + r.status);
+  return j;
+}
+async function carregarBuscas() {
+  if (!chaveApi()) { $('bResumo').textContent = 'sem chave'; bStatus('Sem chave de acesso: crie o arquivo minerador_chave.txt na pasta do minerador.', 'er'); return; }
+  bStatus('carregando…');
+  try { BUSCAS = await apiBuscas(); bStatus('salvo na nuvem ✓', 'ok'); }
+  catch (e) { bStatus('Não consegui carregar a lista (' + e.message + ').', 'er'); }
+  pintarBuscas();
+}
+async function editarBuscas(op, dados, msg) {
+  bStatus('salvando…');
+  try { BUSCAS = await apiBuscas(op, dados); bStatus((msg || 'salvo') + ' ✓', 'ok'); }
+  catch (e) { bStatus('Não salvou: ' + e.message, 'er'); }
+  pintarBuscas();
+}
+function resultadosTermo(termo) {
+  const t = semAcento(termo), ls = D.linhas.filter(l => semAcento(l.keyword) === t);
+  return {n: ls.length, esc: ls.filter(l => l.novos >= D.min_anuncios).length};
+}
+function pintarBuscas() {
+  if (!BUSCAS) { $('bLista').innerHTML = ''; return; }
+  const q = semAcento($('bTxt').value.trim()), ativos = BUSCAS.filter(b => b.ativo).length;
+  $('bResumo').textContent = `${ativos} de ${BUSCAS.length} buscas marcadas`;
+  $('bResumo').className = 'pill ' + (ativos ? 'on' : 'alerta');
+  const grupos = {};
+  BUSCAS.forEach(b => (grupos[b.dor] = grupos[b.dor] || []).push(b));
+  $('bDores').innerHTML = Object.keys(grupos).map(d => `<option value="${esc(d)}">`).join('');
+  const nomes = Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'pt'));
+  const vis = nomes.filter(d => !q || semAcento(d).includes(q) || grupos[d].some(b => semAcento(b.termo).includes(q)));
+  const existe = q && BUSCAS.some(b => semAcento(b.termo) === q);
+  $('bAdd').textContent = existe ? 'Já está na lista' : '+ Incluir busca';
+  $('bAdd').disabled = !!existe || !q;
+  const pt = /[ãõçáéíóúâêô]|\b(dor|de|do|da|no|na|nos|nas|para|cabelo|pele|joelho|costas|sono|barriga)\b/i.test($('bTxt').value);
+  const dica = $('bDica');
+  if (q && pt && $('bPais').value !== 'BR') { dica.textContent = '⚠️ A Biblioteca da Meta nos EUA busca em INGLÊS. Ex.: "dor no joelho" → knee pain. Use o campo "Dor" para o nome em português.'; dica.className = 'b-dica warn'; }
+  else if (q) { dica.textContent = vis.length ? `${vis.length} grupo(s) encontrado(s) para "${$('bTxt').value.trim()}".` + (existe ? '' : ' Não existe ainda — clique em "+ Incluir busca".') : `Nada na lista com "${$('bTxt').value.trim()}". Clique em "+ Incluir busca" para adicionar.`; dica.className = 'b-dica'; }
+  else { dica.textContent = 'Digite para procurar na lista. Se não existir, clique em "+ Incluir busca". Marque ✓ o que deve ser pesquisado na próxima mineração.'; dica.className = 'b-dica'; }
+  $('bLista').innerHTML = vis.map(d => {
+    const ts = grupos[d], on = ts.filter(b => b.ativo).length;
+    const esc_ = D.linhas.filter(l => l.dor === d && l.novos >= D.min_anuncios).length;
+    return `<div class="b-grupo ${on ? '' : 'off'}">
+      <div class="b-gtopo"><input type="checkbox" data-bg="${esc(d)}" ${on === ts.length ? 'checked' : ''} ${on && on < ts.length ? 'data-meio="1"' : ''} aria-label="Marcar todas de ${esc(d)}">
+        <b title="${esc(d)}">${D.linhas.some(l => l.dor === d) ? `<span class="lnk" ${clk('dor', d, 'Ver resultados desta dor')}>${esc(d)}</span>` : esc(d)}</b>
+        <small>${on}/${ts.length}${esc_ ? ` · <span style="color:var(--ok)">${esc_} escalando</span>` : ''}</small>
+        <button class="b-x" data-bdg="${esc(d)}" title="Excluir a dor inteira">×</button></div>
+      <div class="b-termos">${ts.map(b => {
+        const r = resultadosTermo(b.termo), hit = q && semAcento(b.termo).includes(q);
+        return `<span class="b-t ${b.ativo ? '' : 'off'} ${hit ? 'hit' : ''}" title="${r.n ? `${r.n} produtos achados na última mineração (${r.esc} escalando)` : 'sem resultados na última mineração'}">
+          <label><input type="checkbox" data-bi="${b.id}" ${b.ativo ? 'checked' : ''}>${esc(b.termo)}</label>
+          ${b.pais !== 'US' ? `<span class="pais">${esc(b.pais)}</span>` : ''}${r.esc ? `<span class="res">${r.esc}🔥</span>` : ''}
+          <button class="b-x" data-bd="${b.id}" title="Excluir esta busca">×</button></span>`;
+      }).join('')}</div></div>`;
+  }).join('') || '<div class="vazio">Nenhuma busca com esse texto.</div>';
+  $('bLista').querySelectorAll('[data-meio]').forEach(c => c.indeterminate = true);
+}
+async function incluirBusca() {
+  const termo = $('bTxt').value.trim().replace(/\s+/g, ' ');
+  if (!termo) return $('bTxt').focus();
+  const dor = $('bDor').value.trim() || termo;
+  await editarBuscas('add', {termo, dor, pais: $('bPais').value}, `"${termo}" incluída em ${dor}`);
+  $('bTxt').value = ''; $('bDor').value = ''; pintarBuscas(); $('bTxt').focus();
+}
+$('bAdd').onclick = incluirBusca;
+$('bTxt').addEventListener('input', pintarBuscas);
+$('bPais').addEventListener('change', pintarBuscas);
+$('bTxt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('bAdd').disabled) incluirBusca(); } });
+$('bDor').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); incluirBusca(); } });
+$('bLista').addEventListener('change', e => {
+  const c = e.target; if (!BUSCAS) return;
+  if (c.dataset.bi) editarBuscas('ativo', {ids: [+c.dataset.bi], ativo: c.checked}, c.checked ? 'marcada' : 'desmarcada');
+  else if (c.dataset.bg !== undefined) editarBuscas('ativo', {ids: BUSCAS.filter(b => b.dor === c.dataset.bg).map(b => b.id), ativo: c.checked}, c.checked ? 'dor marcada' : 'dor desmarcada');
+});
+$('bLista').addEventListener('click', e => {
+  const x = e.target.closest('.b-x'); if (!x || !BUSCAS) return;
+  e.preventDefault(); e.stopPropagation();
+  if (x.dataset.bd) { const b = BUSCAS.find(b => b.id === +x.dataset.bd); if (b && confirm(`Excluir a busca "${b.termo}"?`)) editarBuscas('del', {ids: [b.id]}, 'excluída'); }
+  else { const ids = BUSCAS.filter(b => b.dor === x.dataset.bdg).map(b => b.id); if (confirm(`Excluir a dor "${x.dataset.bdg}" e suas ${ids.length} buscas?`)) editarBuscas('del', {ids}, 'dor excluída'); }
+});
+function marcarVisiveis(ativo) {
+  if (!BUSCAS) return;
+  const q = semAcento($('bTxt').value.trim());
+  const ids = BUSCAS.filter(b => !q || semAcento(b.termo).includes(q) || semAcento(b.dor).includes(q)).map(b => b.id);
+  editarBuscas('ativo', {ids, ativo}, ativo ? `${ids.length} marcadas` : `${ids.length} desmarcadas`);
+}
+$('bTodas').onclick = () => marcarVisiveis(true);
+$('bNenhuma').onclick = () => marcarVisiveis(false);
+$('buscas').addEventListener('toggle', () => { if ($('buscas').open && !BUSCAS) carregarBuscas(); });
+setTimeout(() => { if (!BUSCAS && chaveApi()) carregarBuscas(); }, 300);
 /* ---------------- AO VIVO ---------------- */
 const AO_VIVO = __AO_VIVO__;
 const dur = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);

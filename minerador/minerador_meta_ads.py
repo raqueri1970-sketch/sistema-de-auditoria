@@ -246,8 +246,41 @@ def carregar_keywords():
     return itens
 
 
+def buscas_nuvem():
+    """Lista de buscas ATIVAS editada no painel/app (Supabase). None se nao conseguir ler."""
+    chave = _chave_nuvem()
+    if not chave:
+        return None
+    import urllib.request
+    try:
+        req = urllib.request.Request(API_NUVEM + "?acao=buscas", headers={"x-minerador-chave": chave})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            lista = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        log(f"Nao consegui ler a lista de buscas da nuvem ({e}) - usando dores_meta.txt")
+        return None
+    if not isinstance(lista, list):
+        return None
+    ativas = [(b["termo"].strip(), (b.get("pais") or "US").upper(), b.get("dor") or b["termo"])
+              for b in lista if b.get("ativo") and str(b.get("termo", "")).strip()]
+    # copia local da lista (backup offline) no mesmo formato do dores_meta.txt
+    try:
+        with open(ARQ_DORES, "w", encoding="utf-8") as f:
+            f.write("# Copia automatica da lista de buscas do PAINEL/APP (a nuvem manda). Formato: termo;PAIS;Dor\n")
+            f.write("# Linhas com # estao desmarcadas no painel.\n")
+            for b in lista:
+                f.write(("" if b.get("ativo") else "# ") + f"{b['termo']};{b.get('pais') or 'US'};{b.get('dor') or b['termo']}\n")
+    except Exception:
+        pass
+    log(f"Lista de buscas da nuvem: {len(ativas)} ativas de {len(lista)}")
+    return ativas
+
+
 def carregar_dores():
-    """Le dores_meta.txt (cria com o mapa padrao). Formato: termo;PAIS;Dor."""
+    """Lista de buscas: primeiro a da nuvem (painel/app); se falhar, dores_meta.txt. Formato: termo;PAIS;Dor."""
+    nuvem = buscas_nuvem()
+    if nuvem:
+        return nuvem
     if not os.path.exists(ARQ_DORES):
         with open(ARQ_DORES, "w", encoding="utf-8") as f:
             f.write("# Mineracao POR DOR. Formato: termo de busca;PAIS;Nome da dor\n")
@@ -843,7 +876,8 @@ def salvar_painel(linhas, anunciantes, min_anuncios, max_dias, arquivo=None, ao_
     modelo = open(ARQ_TEMPLATE, encoding="utf-8").read().replace("__DADOS__", js)
     destino = arquivo or ARQ_PAINEL
     with open(destino, "w", encoding="utf-8") as f:
-        f.write(modelo.replace("__AO_VIVO__", "true" if ao_vivo else "false"))
+        f.write(modelo.replace("__AO_VIVO__", "true" if ao_vivo else "false")
+                .replace("/*CHAVE*/null/*FIMCHAVE*/", json.dumps(_chave_nuvem() or None)))
     if not arquivo and linhas:
         os.makedirs(PASTA_HIST, exist_ok=True)
         with open(os.path.join(PASTA_HIST, f"painel_{datetime.now():%Y-%m-%d_%H%M}.html"), "w", encoding="utf-8") as f:
