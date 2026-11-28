@@ -5,6 +5,8 @@
 //   POST {acao:"status", dados}            -> atualiza o andamento ao vivo (PC)
 //   POST {acao:"rodada", versao, tipo, resumo, linhas, anunciantes} -> salva resultado (PC)
 //   POST {acao:"foto", nome, base64}       -> salva foto do produto no bucket publico (PC)
+//   GET  ?acao=buscas                      -> lista de buscas (dor/item) do minerador
+//   POST {acao:"buscas", op, dados}        -> edita a lista: op add|ativo|del|dor (painel e app)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -24,6 +26,10 @@ Deno.serve(async (req) => {
   if (e0) return json({ erro: "falha ao validar" }, 500);
   if (!ok) return json({ erro: "chave invalida" }, 401);
 
+  if (req.method === "GET" && url.searchParams.get("acao") === "buscas") {
+    const { data, error } = await sb.rpc("minerador_buscas");
+    return error ? json({ erro: error.message }, 500) : json(data);
+  }
   if (req.method === "GET") {
     const leve = url.searchParams.get("acao") === "status";
     const { data, error } = await sb.rpc(leve ? "minerador_status" : "minerador_painel");
@@ -44,6 +50,12 @@ Deno.serve(async (req) => {
       p_resumo: b.resumo ?? {}, p_linhas: b.linhas ?? [], p_anunciantes: b.anunciantes ?? [],
     });
     return error ? json({ erro: error.message }, 500) : json({ ok: true, id: data });
+  }
+  if (b.acao === "buscas") {
+    const op = String(b.op ?? "");
+    if (!["add", "ativo", "del", "dor"].includes(op)) return json({ erro: "operacao invalida" }, 400);
+    const { data, error } = await sb.rpc("minerador_buscas_editar", { p_op: op, p_dados: b.dados ?? {} });
+    return error ? json({ erro: error.message }, 400) : json(data);
   }
   if (b.acao === "foto") {
     const nome = String(b.nome ?? "").replace(/[^0-9a-zA-Z_.-]/g, "");
