@@ -126,9 +126,16 @@ function criarIA({ log = () => {} } = {}) {
     }
   }
 
-  async function tentarClaude(base64, mimetype, prompt, maxTokens, falhas) {
+  function conferir(leitura, validar) {
+    if (validar && !validar(leitura)) {
+      throw Object.assign(new Error('resposta incompleta ou fora do formato solicitado'), { leituraInvalida: true });
+    }
+    return leitura;
+  }
+
+  async function tentarClaude(base64, mimetype, prompt, maxTokens, falhas, validar) {
     if (!anthropic || Date.now() < claudePausadoAte) return undefined;
-    try { const r = await viaClaude(base64, mimetype, prompt, Math.max(maxTokens, 2048)); ultimaFonte = 'claude'; claudeMotivo = null; return r; }
+    try { const r = conferir(await viaClaude(base64, mimetype, prompt, Math.max(maxTokens, 2048)), validar); ultimaFonte = 'claude'; claudeMotivo = null; return r; }
     catch (e) {
       if (ehSemCreditoClaude(e.message)) {
         claudePausadoAte = Date.now() + PAUSA_CLAUDE_MS; claudeMotivo = 'sem credito/chave recusada';
@@ -138,13 +145,15 @@ function criarIA({ log = () => {} } = {}) {
       return undefined;
     }
   }
-  async function tentarGemini(modelos, base64, mimetype, prompt, maxTokens, falhas) {
+  async function tentarGemini(modelos, base64, mimetype, prompt, maxTokens, falhas, validar) {
     if (!genAI) return undefined;
     for (const nome of modelos) {
       if ((geminiForaAte[nome] || 0) > Date.now()) continue;
-      try { const r = await viaGemini(nome, base64, mimetype, prompt, maxTokens); ultimaFonte = nome; return r; }
+      try { const r = conferir(await viaGemini(nome, base64, mimetype, prompt, maxTokens), validar); ultimaFonte = nome; return r; }
       catch (e) {
-        if (e.cotaDiaria) {
+        if (e.leituraInvalida) {
+          log(`IA: ${nome} devolveu uma leitura incompleta, tentando o próximo modelo`, 'warn');
+        } else if (e.cotaDiaria) {
           const volta = Date.now() + Math.max(atrasoPedido(e.message) || 0, 30 * 60 * 1000);
           geminiForaAte[nome] = volta;
           log(`IA: cota diaria do ${nome} esgotada — volta ${new Date(volta).toLocaleString('pt-BR')}; tentando o proximo modelo`, 'warn');
@@ -165,15 +174,15 @@ function criarIA({ log = () => {} } = {}) {
 
   // Lê um documento (base64) e devolve o JSON pedido no prompt. Lança erro se nenhuma IA conseguiu.
   // fundo=true: leitura sem pressa (auditoria das fotos antigas) — só os modelos de fundo, nunca o Claude.
-  async function ler(base64, mimetype, prompt, { maxTokens = 4096, fundo = false } = {}) {
+  async function ler(base64, mimetype, prompt, { maxTokens = 4096, fundo = false, validar = null } = {}) {
     if (!anthropic && !genAI) throw new Error('nenhuma IA configurada (ANTHROPIC_API_KEY / GEMINI_API_KEY ausentes)');
     const falhas = [];
     let r;
-    if (fundo) r = await tentarGemini(MODELOS_FUNDO, base64, mimetype, prompt, maxTokens, falhas);
+    if (fundo) r = await tentarGemini(MODELOS_FUNDO, base64, mimetype, prompt, maxTokens, falhas, validar);
     else {
-      if (CLAUDE_PRIMEIRO) r = await tentarClaude(base64, mimetype, prompt, maxTokens, falhas);
-      if (r === undefined) r = await tentarGemini(MODELOS_GEMINI, base64, mimetype, prompt, maxTokens, falhas);
-      if (r === undefined && !CLAUDE_PRIMEIRO) r = await tentarClaude(base64, mimetype, prompt, maxTokens, falhas);
+      if (CLAUDE_PRIMEIRO) r = await tentarClaude(base64, mimetype, prompt, maxTokens, falhas, validar);
+      if (r === undefined) r = await tentarGemini(MODELOS_GEMINI, base64, mimetype, prompt, maxTokens, falhas, validar);
+      if (r === undefined && !CLAUDE_PRIMEIRO) r = await tentarClaude(base64, mimetype, prompt, maxTokens, falhas, validar);
     }
     if (r !== undefined) return r;
     const err = new Error(`nenhuma IA disponivel agora — ${falhas.join(' | ') || 'todas em pausa por limite/credito'}`);
