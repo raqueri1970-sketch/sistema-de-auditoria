@@ -89,8 +89,8 @@ async function pdfjs() {
   })().catch(e => { _pdfjs = null; throw e; });
   return _pdfjs;
 }
-// Mostra um arquivo (foto ou PDF) dentro de um elemento: baixa com a sessão do Portal, sem quadro (o Chrome bloqueava o PDF).
-async function mostrarArquivoEm(v, path, larguraMax = 880, pagina = null) {
+// Sem indicação de página, abre o documento. Página nula solicita a foto de um recibo ainda sem página registrada.
+async function mostrarArquivoEm(v, path, larguraMax = 880, pagina = undefined) {
   if (!v) return;
   if (!path) { v.innerHTML = '<div class="crit">Sem arquivo do comprovante.</div>'; return; }
   v.innerHTML = '<div class="vazio">Carregando…</div>';
@@ -100,26 +100,34 @@ async function mostrarArquivoEm(v, path, larguraMax = 880, pagina = null) {
     else { const {data, error} = await sb.storage.from('obras-comprovantes').download(path); if (error) throw error; blob = data; }
   } catch (e) { v.innerHTML = `<div class="crit">Arquivo indisponível: ${esc(msgErro(e))}</div>`; return; }
   const pdf = /\.pdf($|\?)/i.test(path) || blob.type === 'application/pdf';
-  const url = URL.createObjectURL(pdf ? new Blob([blob], {type: 'application/pdf'}) : blob);
+  const foto = pagina !== undefined;
+  const url = pdf && foto ? null : URL.createObjectURL(pdf ? new Blob([blob], {type: 'application/pdf'}) : blob);
   const nome = String(path).split('/').pop().split('?')[0] || 'comprovante';
-  const baixar = `<div class="row" style="justify-content:center;margin-top:8px"><a class="btn b-pri" href="${url}" download="${esc(nome)}">Baixar arquivo</a></div>`;
+  const download = (href, nome, texto) => `<div class="row" style="justify-content:center;margin-top:8px"><a class="btn b-pri" href="${href}" download="${esc(nome)}">${texto}</a></div>`;
+  const baixar = url ? download(url, nome, foto ? 'Baixar foto' : 'Baixar arquivo') : '';
   if (!pdf) { v.innerHTML = `<img src="${url}" alt="comprovante" onerror="this.outerHTML='<div class=crit>Não foi possível mostrar a imagem.</div>'">` + baixar; return; }
   v.innerHTML = '<div class="vazio">Abrindo o PDF…</div>';
   let doc;
   try {
     const lib = await pdfjs();
     doc = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false}).promise;
+    if (foto && !pagina && doc.numPages > 1) {
+      v.innerHTML = '<div class="crit">Página do comprovante sem referência no PDF.</div>';
+      return;
+    }
     if (pagina && pagina > doc.numPages) throw new Error('página ' + pagina + ' indisponível');
     v.innerHTML = '';
     const larg = Math.min(larguraMax, (v.clientWidth || 800));
-    for (let n = pagina || 1; n <= (pagina || Math.min(doc.numPages, 30)); n++) {
+    const primeira = pagina || 1, ultima = foto ? primeira : Math.min(doc.numPages, 30);
+    for (let n = primeira; n <= ultima; n++) {
       const pg = await doc.getPage(n), vp0 = pg.getViewport({scale: 1}), esc2 = larg / vp0.width * (window.devicePixelRatio || 1);
       const vp = pg.getViewport({scale: esc2}), c = document.createElement('canvas');
       c.width = vp.width; c.height = vp.height; c.style.width = '100%'; c.className = 'pdfpag';
       c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Página ' + n);
       v.appendChild(c); await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+      if (foto) v.insertAdjacentHTML('beforeend', download(c.toDataURL('image/png'), 'comprovante-pagina-' + n + '.png', 'Baixar foto'));
     }
-    if (!pagina && doc.numPages > 30) v.insertAdjacentHTML('beforeend', `<div class="small mut">Mostrando 30 de ${doc.numPages} páginas — baixe o arquivo para ver todas.</div>`);
+    if (!foto && doc.numPages > 30) v.insertAdjacentHTML('beforeend', `<div class="small mut">Mostrando 30 de ${doc.numPages} páginas — baixe o arquivo para ver todas.</div>`);
     v.insertAdjacentHTML('beforeend', baixar);
   } catch (e) { v.innerHTML = `<div class="crit">Não foi possível mostrar o PDF (${esc(msgErro(e))}).</div>` + baixar; }
   finally { if (doc) await doc.destroy(); }
@@ -127,8 +135,9 @@ async function mostrarArquivoEm(v, path, larguraMax = 880, pagina = null) {
 function paginaRecibo(d) {
   if (!d) return null;
   const m = String(d.descricao || '').match(/\bPDF\s+p\.?\s*(\d+)\b/i);
-  const n = Number(d.pagina_pdf || (m && m[1]));
-  return Number.isInteger(n) && n > 0 ? n : null;
+  const n = Number(d.pagina_pdf);
+  if (Number.isInteger(n) && n > 0) return n;
+  return m && Number(m[1]) > 0 ? Number(m[1]) : null;
 }
 async function buscarPaginasRecibos(registros) {
   const ids = [...new Set(registros.filter(d => d?.id && /\.pdf(?:$|\?)/i.test(d.arquivo_path || '')).map(d => d.id))];
@@ -140,10 +149,16 @@ async function buscarPaginasRecibos(registros) {
   }
   return paginas;
 }
-async function abrirArquivo(path, titulo = 'Comprovante') {
+async function abrirArquivo(path, titulo = 'Comprovante', recibo = null) {
   abrirModal(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(titulo)}</h3><button class="btn" onclick="fecharModal()">Fechar ✕</button></div>
     <div class="visor" id="visor"><div class="vazio">Carregando…</div></div>`, 'larga');
-  await mostrarArquivoEm($('visor'), path);
+  const visor = $('visor');
+  let pagina;
+  if (recibo) {
+    const paginas = await buscarPaginasRecibos([recibo]);
+    pagina = paginaRecibo({...recibo, pagina_pdf: paginas.get(recibo.id) ?? recibo.pagina_pdf});
+  }
+  if ($('visor') === visor) await mostrarArquivoEm(visor, path, 880, pagina);
 }
 
 // ---------- Possível duplicidade: as fotos lado a lado (14/10/2026, pedido do Ricardo) ----------
@@ -288,14 +303,14 @@ function painelDuplicidadesHTML(lista, {limite = 15} = {}) {
           : o ? `<div class="mut">Comprovante relacionado · ${esc(o.prestador || '')} · ${dBRano(o.data_despesa)} · ${esc(o.fornecedor || '')} · ${brl(o.valor)}${o.prestador !== d.prestador ? ' <b style="color:#fca5a5">(OUTRO prestador)</b>' : ''}</div>
             <div class="mut">Original usado em: ${periodoUso(o)}</div>` : ''}</td>
       <td class="small">${esc(c.txt)}${x.achado ? `<div class="mut">${esc(x.achado.mensagem)}</div>` : ''}
-        <div style="margin-top:4px">${o || referenciaDuplicada(d) ? `<a href="#" onclick="compararRegistroMarcado(DUPL[${lista.indexOf(x)}]);return false">Comparar comprovantes</a>` : linkArquivo(d.arquivo_path, 'ver foto')}</div></td>
+        <div style="margin-top:4px">${o || referenciaDuplicada(d) ? `<a href="#" onclick="compararRegistroMarcado(DUPL[${lista.indexOf(x)}]);return false">Comparar comprovantes</a>` : linkComprovante(d, 'ver foto')}</div></td>
       <td>${pode ? `<div class="row" style="flex-wrap:nowrap"><button class="btn b-ok" onclick="decidirDup(DUPL[${lista.indexOf(x)}].d, true)">Aprovar</button><button class="btn b-bad" onclick="decidirDup(DUPL[${lista.indexOf(x)}].d, false)">Reprovar</button></div>` : ''}</td></tr>`; };
   return `<div class="row dup-chips" style="gap:8px;margin:4px 0 10px">
       <span class="chip s-pendencia">SOMADAS no a pagar (ainda não pagas): ${somA.length} · ${brl(sv(somA))}</span>
       <span class="chip s-fechada">SOMADAS e já pagas: ${somP.length} · ${brl(sv(somP))}</span>
       <span class="chip s-cinza">NÃO somadas (barradas): ${barr.length} · ${brl(sv(barr))}${barrP.length ? ` · ${barrP.length} já paga(s) na prestação ${brl(sv(barrP))}` : ''}</span></div>
     <div class="small" style="margin-bottom:6px"><b>Somada</b> = o valor está dentro do total de despesas (e do a pagar, se ainda não foi paga). <b>Não somada</b> = o sistema já deixou fora de todos os totais.</div>
-    <div class="small mut">Aprovar = não é duplicada (a barrada passa a somar; a somada continua). Reprovar = é duplicada: se estava somada, sai do total e o a pagar é recalculado; se não estava, só sai desta lista. Se já foi paga, dá para lançar o valor como desconto no próximo pagamento.</div>
+    <div class="small mut">Aprovar confirma a despesa. Reprovar confirma a duplicidade e recalcula o total das despesas em aberto. Para duplicidades já pagas, o valor pode ficar como apontamento de auditoria.</div>
     ${lista.length ? `<div class="tw"><table class="dup-t"><tr><th>Situação no total</th><th>Despesa</th><th>O que o sistema viu</th><th></th></tr>${mostrar.map(lin).join('')}</table></div>
       ${lista.length > limite ? `<button class="btn" style="margin-top:8px" onclick="DUPS_VER_TODAS=!DUPS_VER_TODAS;if(typeof renderDuplicidades==='function')renderDuplicidades()">${DUPS_VER_TODAS ? `Mostrar só as ${limite} primeiras` : `Ver todas as ${lista.length}`}</button>` : ''}`
       : '<div class="small mut" style="margin-top:8px">✔ Nenhuma duplicidade esperando decisão.</div>'}`;
@@ -314,7 +329,7 @@ function decidirDup(d, aprovar) {
     <div class="small">${esc(d.prestador || '')} · ${dBRano(d.data_despesa)} · ${esc(d.fornecedor || '')}</div><div class="big">${brl(d.valor)}</div>
     <div class="small"><span class="chip ${DUP_CASO[caso].cls}">${DUP_CASO[caso].chip}</span></div>
     <div class="${aprovar ? 'small' : 'warn'}" style="margin:10px 0"><b>O que acontece:</b> ${efeito}</div>
-    ${!aprovar && pago ? `<label class="chk"><input type="checkbox" id="dGlosa" checked> Descontar ${v} do prestador no próximo pagamento (glosa)</label>` : ''}
+    ${!aprovar && pago ? `<label class="chk"><input type="checkbox" id="dGlosa" checked> Registrar apontamento de ${v} para auditoria</label>` : ''}
     <label>Observação (fica registrada com o seu nome)</label><input id="dObs" maxlength="300" placeholder="${aprovar ? 'ex.: são 2 passagens diferentes' : 'ex.: mesma nota enviada 2 vezes'}">
     <div class="err" id="mErr"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" onclick="fecharModal()">Voltar</button>
@@ -324,7 +339,8 @@ async function decidirDupOk(id, aprovar) {
   const btn = $('mOk'); btn.disabled = true; btn.textContent = 'Gravando…';
   const {data, error} = await sb.rpc('obras_duplicidade_decidir', {p_comp: id, p_aprovar: aprovar, p_observacao: ($('dObs').value || '').trim() || null, p_glosar: !!($('dGlosa') && $('dGlosa').checked)});
   if (error) { btn.disabled = false; btn.textContent = aprovar ? 'Aprovar' : 'Reprovar'; $('mErr').textContent = msgErro(error); return; }
-  fecharModal(); toast((data && data.acao) || 'Registrado.', 8000); if (typeof carregar === 'function') carregar();
+  fecharModal(); toast(Number(data?.glosa) > 0 ? 'Duplicidade registrada como apontamento de auditoria.' : data?.acao || 'Registrado.', 8000);
+  if (typeof carregar === 'function') carregar();
 }
 
 // ---------- Despesas por fornecedor (15/10/2026) ----------
@@ -370,6 +386,11 @@ function descrHTML(d, max = 160) {
 }
 const ARQ = [];
 const linkArquivo = (path, txt = 'ver') => path ? `<a href="#" onclick="abrirArquivo(ARQ[${ARQ.push(path) - 1}]);return false">${txt}</a>` : '';
+function linkComprovante(d, txt = 'ver foto') {
+  if (!d?.arquivo_path) return '';
+  const i = ARQ.push(d) - 1;
+  return `<a href="#" onclick="abrirArquivo(ARQ[${i}].arquivo_path,'Foto do comprovante',ARQ[${i}]);return false">${txt}</a>`;
+}
 
 // Orçamento: a descrição lida pela IA vem como "ITEM (2 UNID x 41,00 = 82,00), ITEM (...)". Vira lista item → valor.
 function itensOrcamento(desc) {
@@ -466,9 +487,9 @@ const caixaPrestador = s => Math.round((Number(s && s.adiantamento_disponivel ||
 // Só entra na conta a despesa que passou pelo sistema de pagamento (paga por um pagamento nº, reservada ou ainda em aberto):
 // as quitadas por fora antes do sistema não têm o depósito delas aqui, e as pagas direto pela empresa não são do prestador.
 // Auditoria: o saldo final de todo o período tem de bater com o sistema (crédito − em aberto − com o financeiro).
-const ADI_HIST = {fundo: 'Adiantamento (fundo fixo)', glosa: 'Glosa · duplicidade a descontar', credito_pix: 'Crédito do PIX ainda não usado'};
+const ADI_HIST = {fundo: 'Adiantamento (fundo fixo)', credito_pix: 'Crédito do PIX ainda não usado'};
 const r2 = v => Math.round(Number(v || 0) * 100) / 100;
-// Também entra a que foi paga e depois virou duplicada (ex.: Patricia R$ 60 do Jhony, paga 2x): o dinheiro saiu, a glosa devolve.
+// Despesas que foram pagas e depois marcadas como duplicadas continuam como saídas históricas.
 const despNaConta = d => !pagoDireto(d) && (d.status === 'lancado' ? d.situacao !== 'recusado' && (Number(d.saldo) > 0 || d.ultimo_pagamento_numero != null)
   : d.status !== 'pagamento' && d.ultimo_pagamento_numero != null && Number(d.valor_pago) > 0);
 const valorNaConta = d => r2(Number(d.valor_pago || 0) + Number(d.valor_reservado || 0) + Number(d.saldo || 0));
@@ -571,15 +592,15 @@ function fundoPrestador(s, adis) {
   const ad = adis.filter(a => a.prestador === s.prestador && !a.cancelado);
   const glosa = r2(ad.filter(a => a.tipo === 'glosa').reduce((t, a) => t + Number(a.valor), 0));
   const credito = r2(ad.filter(a => a.tipo === 'credito_pix').reduce((t, a) => t + Number(a.valor), 0));
-  const recebido = r2(Math.max(Number(s.adiantamento_disponivel || 0) - glosa - credito, 0));
+  const recebido = r2(Math.max(Number(s.adiantamento_disponivel || 0) - credito, 0));
   const fundo = recebido > 0 ? Math.max(fundoDe(s), recebido) : 0;
   const gasto = r2(Number(s.em_aberto || 0) + Number(s.com_financeiro || 0)), saldo = r2(recebido - gasto);
   return {fundo, recebido, falta: r2(fundo - recebido), gasto, glosa, credito, saldo,
-    reembolso: r2(Math.max(fundo - saldo - glosa - credito, 0)), n: Number(s.itens_abertos || 0)};
+    reembolso: r2(Math.max(fundo - saldo - credito, 0)), n: Number(s.itens_abertos || 0)};
 }
 function fundoHTML(f) {
   const pct = f.fundo > 0 ? Math.min(100, Math.round(f.gasto / f.fundo * 100)) : (f.gasto > 0 ? 100 : 0), passou = f.saldo < 0;
-  const desc = [f.falta > 0.004 ? `inclui ${brl(f.falta)} que faltaram no adiantamento` : '', f.glosa ? `glosa de ${brl(f.glosa)} já descontada` : '',
+  const desc = [f.falta > 0.004 ? `inclui ${brl(f.falta)} que faltaram no adiantamento` : '', f.glosa ? `apontamento de ${brl(f.glosa)} em auditoria` : '',
     f.credito ? `crédito de PIX de ${brl(f.credito)} já descontado` : ''].filter(Boolean).join('; ');
   return `<div class="mini" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <div><b style="color:#93c5fd">${brl(f.fundo)}</b><span>fundo${f.falta > 0.004 ? ` · recebeu ${brl(f.recebido)}` : ' (adiantamento)'}</span></div>
@@ -722,7 +743,7 @@ function contaPrestador(s, desp, adis, pags) {
   const gasto = abertas.reduce((t, d) => t + Number(d.saldo), 0), saldo = disp - gasto;
   // adiantamentos recebidos depois do último pagamento que descontou adiantamento = os que ainda compõem o saldo
   const ultAbate = pags.filter(p => p.prestador === s.prestador && Number(p.valor_abatido) > 0 && p.status !== 'cancelado').map(p => (p.pago_em || p.created_at || '').slice(0, 10)).sort().pop() || '';
-  const recebidos = adis.filter(a => a.prestador === s.prestador && !a.cancelado && (a.data || '') >= ultAbate.slice(0, 10)).sort((a, b) => a.data.localeCompare(b.data));
+  const recebidos = adis.filter(a => a.prestador === s.prestador && !a.cancelado && a.tipo !== 'glosa' && (a.data || '') >= ultAbate.slice(0, 10)).sort((a, b) => a.data.localeCompare(b.data));
   return {disp, gasto, saldo, abertas, recebidos};
 }
 function contaResumoHTML(c) {
@@ -736,7 +757,7 @@ function contaExtratoHTML(c) {
     return `<tr><td>${dBR(d.data_despesa)}${d.hora_documento ? ' ' + esc(String(d.hora_documento).slice(0, 5)) : ''}</td>
       <td>${esc(d.fornecedor || 'Fornecedor não lido')}<div class="mut small">${esc(CATS[d.categoria] || d.categoria || '')} · ${esc(nomeObra(d.obra))}</div>${descrHTML(d)}
         ${ach.length ? `<div class="${crit ? 'crit' : 'warn'}" style="margin:2px 0 0">${ach.map(a => `⚠ ${esc(a.mensagem)} ${linkComparar(d, a)}`).join('<br>')}</div>` : ''}
-        <div class="small">${linkArquivo(d.arquivo_path, 'ver foto')}</div></td>
+        <div class="small">${linkComprovante(d)}</div></td>
       <td class="r">− ${brl(d.saldo)}</td><td class="r"><b style="color:${corr >= 0 ? 'inherit' : '#fcd34d'}">${brl(corr)}</b></td></tr>`; }).join('');
   return `<div class="tw"><table><tr><th>Data</th><th>Lançamento</th><th class="r">Valor</th><th class="r">Saldo</th></tr>
     <tr><td>${c.recebidos.length ? c.recebidos.map(a => dBR(a.data)).join(', ') : '—'}</td><td><b>Adiantamento recebido</b>${c.recebidos.map(a => `<div class="mut small">${brl(a.valor)} · ${esc(String(a.observacao || '').slice(0, 90))}</div>`).join('')}</td>
@@ -919,7 +940,7 @@ function modeloExtrato(prestador, desp, pags, adis, saldo, periodo = {}, itens =
     // Sem período escolhido: o ciclo desde a última recarga (começa com os 10 mil). Com período: a conta do período.
     resumo: ci
       ? [['Saldo inicial', brl(ci.ini)], ['Entrada', brl(ci.entrada)], ['Saída', brl(ci.saida)], ['Saldo', brl(ci.saldo)], ['Recarga', brl(ci.recarga)],
-        ...(Math.abs(ci.glosa) > 0.004 ? [['Divergência', brl(ci.glosa)]] : [])]
+        ...(Math.abs(ci.glosa) > 0.004 ? [['Divergência · apontamento', brl(ci.glosa)]] : [])]
       : [['Saldo inicial', brl(lc.saldoInicial)], ['Entrada', brl(lc.entradas)], ['Saída', brl(lc.saidas)], ['Saldo', brl(lc.saldoFinal)], ['Recarga', brl(recargaDe(lc.saldoFinal, fundoDe(saldo)))]],
     // Um relatório só (25/10/2026, pedido do Ricardo): a conta corrente por recarga já traz os recibos pagos e os em aberto
     secoes: [secaoLivroCaixa(lc), ...(diretos.length ? [secaoPagoDireto(diretos)] : [])],

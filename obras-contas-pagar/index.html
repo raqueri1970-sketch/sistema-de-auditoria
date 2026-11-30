@@ -63,7 +63,7 @@
 </div>
 
 <div id="toast" class="toast"></div>
-<script src="comum.js?v=20261130-comparar"></script>
+<script src="comum.js?v=20261130-foto-recibo"></script>
 <script>
 let D = null, TIMER = null, VER_HISTORICO = false, PAP = {};
 let F = {p: '30', obra: '', prest: '', ...lerFiltro('obras-visao-filtro')};
@@ -262,7 +262,7 @@ function renderFraude() {
     ${l.length ? `<div class="tw"><table><tr><th>Nível</th><th>Despesa</th><th>O que o Auditor viu</th><th></th></tr>${mostrar.map((a, i) => `<tr>
       <td>${riscoChip(a.nivel)}<div class="small mut" style="margin-top:4px">${esc(FRAUDE[a.regra] || a.regra)}</div></td>
       <td class="small"><b>${esc(a.d.prestador || '')}</b> · ${dBR(a.d.data_despesa)} · ${esc(a.d.fornecedor || '')}<div class="mut">${brl(a.d.valor)} · ${esc(nomeObra(a.d.obra))} · ${(SIT[a.d.situacao] || [''])[0]}</div>${descrHTML(a.d, 120)}
-        <div>${linkArquivo(a.d.arquivo_path, 'ver comprovante')}</div></td>
+        <div>${linkComprovante(a.d, 'ver comprovante')}</div></td>
       <td class="small">${esc(a.mensagem)}${linkComparar(a.d, a) ? `<div style="margin-top:4px">${linkComparar(a.d, a)}</div>` : ''}</td>
       <td><button class="btn" onclick="resolverFraude(${l.indexOf(a)})">Conferido</button></td></tr>`).join('')}</table></div>
       ${l.length > 12 ? `<button class="btn" style="margin-top:8px" onclick="VER_FRAUDE_TUDO=!VER_FRAUDE_TUDO;renderFraude()">${VER_FRAUDE_TUDO ? 'Mostrar só os 12 primeiros' : `Ver todos os ${l.length}`}</button>` : ''}`
@@ -348,7 +348,7 @@ function verFornecedor(k) {
   const tr = $('fd_' + k); if (!tr) return;
   if (!tr.classList.contains('hidden')) { tr.classList.add('hidden'); return; }
   const chave = chaveForn(FORN_LISTA[k].nome), l = FORN_DET.l.filter(d => chaveForn(d.fornecedor) === chave).sort((a, b) => String(a.data_despesa).localeCompare(String(b.data_despesa)));
-  tr.cells[0].innerHTML = l.map(d => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${dBRano(d.data_despesa)} · <b>${brl(d.valor)}</b> · ${esc(CATS[d.categoria] || '')} · ${esc(nomeObra(d.obra))} · ${(SIT[d.situacao] || [d.situacao])[0]} · ${linkArquivo(d.arquivo_path, 'ver foto')}${descrHTML(d)}</div>`).join('');
+  tr.cells[0].innerHTML = l.map(d => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${dBRano(d.data_despesa)} · <b>${brl(d.valor)}</b> · ${esc(CATS[d.categoria] || '')} · ${esc(nomeObra(d.obra))} · ${(SIT[d.situacao] || [d.situacao])[0]} · ${linkComprovante(d)}${descrHTML(d)}</div>`).join('');
   tr.classList.remove('hidden');
 }
 function renderDuplicidades() {
@@ -394,7 +394,7 @@ function renderAlocar() {
   const nomes = [...new Set(D.saldos.filter(s => !semPrestador(s.prestador) && s.prestador !== 'Paulo Almeida').map(s => s.prestador))].sort();
   $('alocar').innerHTML = `<h2>Alocar a um prestador (${sem.length})</h2><div class="card k-pagar"><div class="small">Estes lançamentos chegaram sem prestador identificado. Escolha de quem é — o número do WhatsApp fica aprendido para as próximas.</div>
     <div class="tw"><table><tr><th>Data</th><th>Fornecedor</th><th class="r">Valor</th><th>Prestador</th></tr>${sem.map((d, i) => `<tr><td>${dBR(d.data_despesa)}</td>
-      <td>${esc(d.fornecedor || '—')}<div class="mut small">${esc(d.legenda || d.descricao || '')} ${linkArquivo(d.arquivo_path, 'ver')}</div></td><td class="r">${brl(d.valor)}</td>
+      <td>${esc(d.fornecedor || '—')}<div class="mut small">${esc(d.legenda || d.descricao || '')} ${linkComprovante(d)}</div></td><td class="r">${brl(d.valor)}</td>
       <td><select onchange="alocar(${i}, this.value)"><option value="">Escolher…</option>${nomes.map(n => `<option>${esc(n)}</option>`).join('')}</select></td></tr>`).join('')}</table></div></div>`;
 }
 async function alocar(i, nome) {
@@ -419,7 +419,8 @@ function renderAuditor() {
   // Itens da mesma nota viram um grupo só: aprova a nota inteira de uma vez.
   const grupos = {};
   for (const d of ds) {
-    const g = grupos[d.arquivo_path || d.id] = grupos[d.arquivo_path || d.id] || {itens: [], achados: []};
+    const chave = d.arquivo_path && !/\.pdf(?:$|\?)/i.test(d.arquivo_path) ? d.arquivo_path : d.id;
+    const g = grupos[chave] = grupos[chave] || {itens: [], achados: []};
     g.itens.push(d); for (const a of d.achados) g.achados.push(a);
   }
   const lista = Object.values(grupos).map(g => ({...g, d: g.itens[0], critico: g.achados.some(a => a.nivel === 'critico'),
@@ -437,7 +438,7 @@ function renderAuditor() {
     ${lista.length ? `<div class="tw"><table><tr><th>Nível</th><th>Despesa</th><th>O que o Auditor viu</th><th></th></tr>${lista.slice(0, 150).map((g, i) => {
       const d = g.d, n = g.itens.length, total = soma(g.itens, 'valor');
       return `<tr><td>${riscoChip(g.critico ? 'critico' : 'atencao')}</td><td class="small">${esc(d.prestador || '')}<div class="mut">${dBR(d.data_despesa)} · ${esc(d.fornecedor || '')} · ${brl(total)}${n > 1 ? ` · <b>${n} itens da mesma nota</b>` : ''} · ${(SIT[d.situacao] || [''])[0]}</div>
-        <div>${linkArquivo(d.arquivo_path, 'ver comprovante')}</div></td><td class="small">${g.msgs.map(esc).join('<br>')}
+        <div>${linkComprovante(d)}</div></td><td class="small">${g.msgs.map(esc).join('<br>')}
         ${[...new Map(g.itens.flatMap(x => (x.achados || []).map(a => [a.regra + (a.relacionado_id || ''), linkComparar(x, a)])).filter(([, h]) => h)).values()].map(h => `<div style="margin-top:4px">${h}</div>`).join('')}</td>
         <td><button class="btn${g.achados.length > 1 ? ' b-pri' : ''}" onclick="resolverGrupo(${i})">${n > 1 ? 'Aprovar nota inteira' : g.achados.length > 1 ? `Aprovar (${g.achados.length})` : 'Resolver'}</button></td></tr>`;
     }).join('')}</table></div>
