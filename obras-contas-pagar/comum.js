@@ -82,6 +82,7 @@ async function todos(montar) {
 let _pdfjs = null;
 async function pdfjs() {
   if (!_pdfjs) _pdfjs = (async () => {
+    if (window.pdfjsLib?.GlobalWorkerOptions?.workerSrc) return window.pdfjsLib;
     await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     return window.pdfjsLib;
@@ -89,7 +90,7 @@ async function pdfjs() {
   return _pdfjs;
 }
 // Mostra um arquivo (foto ou PDF) dentro de um elemento: baixa com a sessão do Portal, sem quadro (o Chrome bloqueava o PDF).
-async function mostrarArquivoEm(v, path, larguraMax = 880) {
+async function mostrarArquivoEm(v, path, larguraMax = 880, pagina = null) {
   if (!v) return;
   if (!path) { v.innerHTML = '<div class="crit">Sem arquivo do comprovante.</div>'; return; }
   v.innerHTML = '<div class="vazio">Carregando…</div>';
@@ -104,19 +105,40 @@ async function mostrarArquivoEm(v, path, larguraMax = 880) {
   const baixar = `<div class="row" style="justify-content:center;margin-top:8px"><a class="btn b-pri" href="${url}" download="${esc(nome)}">Baixar arquivo</a></div>`;
   if (!pdf) { v.innerHTML = `<img src="${url}" alt="comprovante" onerror="this.outerHTML='<div class=crit>Não foi possível mostrar a imagem.</div>'">` + baixar; return; }
   v.innerHTML = '<div class="vazio">Abrindo o PDF…</div>';
+  let doc;
   try {
-    const lib = await pdfjs(), doc = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise;
+    const lib = await pdfjs();
+    doc = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false}).promise;
+    if (pagina && pagina > doc.numPages) throw new Error('página ' + pagina + ' indisponível');
     v.innerHTML = '';
     const larg = Math.min(larguraMax, (v.clientWidth || 800));
-    for (let n = 1; n <= Math.min(doc.numPages, 30); n++) {
+    for (let n = pagina || 1; n <= (pagina || Math.min(doc.numPages, 30)); n++) {
       const pg = await doc.getPage(n), vp0 = pg.getViewport({scale: 1}), esc2 = larg / vp0.width * (window.devicePixelRatio || 1);
       const vp = pg.getViewport({scale: esc2}), c = document.createElement('canvas');
       c.width = vp.width; c.height = vp.height; c.style.width = '100%'; c.className = 'pdfpag';
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Página ' + n);
       v.appendChild(c); await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
     }
-    if (doc.numPages > 30) v.insertAdjacentHTML('beforeend', `<div class="small mut">Mostrando 30 de ${doc.numPages} páginas — baixe o arquivo para ver todas.</div>`);
+    if (!pagina && doc.numPages > 30) v.insertAdjacentHTML('beforeend', `<div class="small mut">Mostrando 30 de ${doc.numPages} páginas — baixe o arquivo para ver todas.</div>`);
     v.insertAdjacentHTML('beforeend', baixar);
   } catch (e) { v.innerHTML = `<div class="crit">Não foi possível mostrar o PDF (${esc(msgErro(e))}).</div>` + baixar; }
+  finally { if (doc) await doc.destroy(); }
+}
+function paginaRecibo(d) {
+  if (!d) return null;
+  const m = String(d.descricao || '').match(/\bPDF\s+p\.?\s*(\d+)\b/i);
+  const n = Number(d.pagina_pdf || (m && m[1]));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+async function buscarPaginasRecibos(registros) {
+  const ids = [...new Set(registros.filter(d => d?.id && /\.pdf(?:$|\?)/i.test(d.arquivo_path || '')).map(d => d.id))];
+  const paginas = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const {data, error} = await sb.from('obras_comprovantes').select('id,pagina_pdf:ia_json->pagina').in('id', ids.slice(i, i + 100));
+    if (error) continue;
+    for (const r of data || []) paginas.set(r.id, r.pagina_pdf);
+  }
+  return paginas;
 }
 async function abrirArquivo(path, titulo = 'Comprovante') {
   abrirModal(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(titulo)}</h3><button class="btn" onclick="fecharModal()">Fechar ✕</button></div>
@@ -151,16 +173,23 @@ function periodoUso(d) {
   else if (d.situacao) partes.push((SIT[d.situacao] || [d.situacao])[0]);
   return partes.join(' · ');
 }
-async function compararFotos(ids, achados = []) {
+async function compararFotos(ids, achados = [], idEmConferencia = null) {
   ids = [...new Set(ids)].slice(0, 8);
   abrirModal(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Possível duplicidade · compare as fotos</h3><button class="btn" onclick="fecharModal()">Fechar ✕</button></div>
     <div id="cmp" class="vazio">Carregando…</div>`, 'larga');
+  const box = $('cmp');
   const {data, error} = await sb.from('obras_despesas_pagamento').select(COLS_DESP).in('id', ids);
-  if (error) { $('cmp').innerHTML = `<div class="crit">${esc(msgErro(error))}</div>`; return; }
+  if ($('cmp') !== box) return;
+  if (error) { box.innerHTML = `<div class="crit">${esc(msgErro(error))}</div>`; return; }
   const l = (data || []).sort((a, b) => String(a.wa_data || a.data_despesa).localeCompare(String(b.wa_data || b.data_despesa)));
+  const marcado = l.length === 2 && l.find(d => d.id === idEmConferencia || l.some(o => o.id === d.duplicado_de));
+  if (marcado && l[0] === marcado) l.reverse();
+  const paginas = await buscarPaginasRecibos(l);
+  if ($('cmp') !== box) return;
+  for (const d of l) d.pagina_pdf = paginas.get(d.id);
   window.CMP = {l, achados};
-  const box = $('cmp'); box.className = '';
-  box.innerHTML = `<div class="cmp-grid">${l.map((d, i) => `<div class="cmp-col"><div class="small"><b>${i === 0 ? 'Chegou primeiro (original)' : 'Chegou depois'}</b> · ${dtBR(d.wa_data) !== '—' ? 'enviada ' + dtBR(d.wa_data) : ''}</div>
+  box.className = '';
+  box.innerHTML = `<div class="cmp-grid">${l.map((d, i) => `<div class="cmp-col"><div class="small"><b>${marcado ? (d === marcado ? 'Comprovante em conferência' : 'Comprovante relacionado') : 'Comprovante ' + (i + 1)}</b>${paginaRecibo(d) ? ' · Página ' + paginaRecibo(d) : ''}${dtBR(d.wa_data) !== '—' ? ' · enviado ' + dtBR(d.wa_data) : ''}</div>
       <div class="small" style="margin-top:2px"><b>Período em que foi usado:</b> ${periodoUso(d)}</div>
       <div style="font-weight:800;margin-top:4px">${esc(d.fornecedor || 'Fornecedor não lido')}</div>
       <div class="small">${dBRano(d.data_despesa)}${d.hora_documento ? ' ' + esc(String(d.hora_documento).slice(0, 5)) : ''} · <b>${brl(d.valor)}</b> · ${esc(d.prestador || '')} · ${(SIT[d.situacao] || [d.situacao])[0]}</div>
@@ -168,10 +197,22 @@ async function compararFotos(ids, achados = []) {
       <div class="visor" id="cmpv_${i}" style="margin-top:6px"></div></div>`).join('')}</div>
     ${PODE_DECIDIR() && l.length >= 2 ? `<div class="row" style="justify-content:flex-end;margin-top:12px">
       <button class="btn" onclick="naoEhDuplicada()">Não é duplicada (são gastos diferentes)</button>
-      <button class="btn b-bad" onclick="ehDuplicada()">É duplicada: recusar a que chegou depois</button></div>` : ''}`;
-  l.forEach((d, i) => mostrarArquivoEm($('cmpv_' + i), d.arquivo_path, 440));
+      <button class="btn b-bad" onclick="ehDuplicada()">${marcado ? 'Confirmar duplicidade do comprovante em conferência' : 'É duplicada: recusar a que chegou depois'}</button></div>` : ''}`;
+  l.forEach((d, i) => mostrarArquivoEm($('cmpv_' + i), d.arquivo_path, 440, paginaRecibo(d)));
 }
 const PODE_DECIDIR = () => typeof PAP === 'object' && PAP && (PAP.presidente || PAP.admin);
+const referenciaDuplicada = d => String(d.descricao || '').match(/^Duplicado de ([A-Za-z0-9]+#\d+|[0-9a-f-]{36})\s/i)?.[1];
+async function compararRegistroMarcado({d, par, achado}) {
+  let id = par?.id || d.duplicado_de;
+  const ref = referenciaDuplicada(d);
+  if (!id && ref) {
+    const {data, error} = await sb.from('obras_comprovantes').select('id').eq(ref.includes('#') ? 'wa_msg_id' : 'id', ref).maybeSingle();
+    if (error) return toast(msgErro(error));
+    id = data?.id;
+  }
+  if (!id) return toast('Comprovante relacionado indisponível.');
+  return compararFotos([id, d.id], achado ? [achado.id] : [], d.id);
+}
 // Comparou as fotos e NÃO é duplicada: aprova todas as comparadas (as somadas continuam somadas; a barrada passa a somar).
 async function naoEhDuplicada() {
   const ids = (CMP.achados || []).filter(Boolean);
@@ -213,7 +254,7 @@ function listaDuplicidades(desp) {
   for (const d of desp) {
     if (d.dup_decisao) continue;
     if (d.status === 'duplicada') {
-      if (/^Foto reenviada|^Texto repetido/.test(d.descricao || '') && Number(d.valor) === 0) continue;
+      if (/^(Foto reenviada|PDF reenviado|Texto repetido)/.test(d.descricao || '') && Number(d.valor) === 0) continue;
       // Original de qualquer período (19/10/2026). Fora da lista (outro prestador no filtro): só o id, para comparar as fotos.
       const par = d.duplicado_de ? (porId.get(d.duplicado_de) || {id: d.duplicado_de, fora: true}) : null;
       out.push({d, par, caso: casoDup(d)}); continue;
@@ -243,11 +284,11 @@ function painelDuplicidadesHTML(lista, {limite = 15} = {}) {
       <td class="small"><b>${esc(d.prestador || '')}</b> · ${dBRano(d.data_despesa)} · ${esc(d.fornecedor || 'Fornecedor não lido')}<div><b>${brl(d.valor)}</b> · ${esc(nomeObra(d.obra))}</div>
         ${d.descricao ? `<div class="mut">${esc(String(d.descricao).slice(0, 140))}</div>` : ''}
         <div class="mut">Esta: ${periodoUso(d)}</div>
-        ${o && o.fora ? `<div class="mut">Igual a um comprovante fora desta lista (outro prestador ou filtro) — compare as fotos</div>`
-          : o ? `<div class="mut">Igual a: ${esc(o.prestador || '')} · ${dBRano(o.data_despesa)} · ${esc(o.fornecedor || '')} · ${brl(o.valor)}${o.prestador !== d.prestador ? ' <b style="color:#fca5a5">(OUTRO prestador)</b>' : ''}</div>
+        ${o && o.fora ? `<div class="mut">Comprovante relacionado fora do filtro atual. Compare as fotos.</div>`
+          : o ? `<div class="mut">Comprovante relacionado · ${esc(o.prestador || '')} · ${dBRano(o.data_despesa)} · ${esc(o.fornecedor || '')} · ${brl(o.valor)}${o.prestador !== d.prestador ? ' <b style="color:#fca5a5">(OUTRO prestador)</b>' : ''}</div>
             <div class="mut">Original usado em: ${periodoUso(o)}</div>` : ''}</td>
       <td class="small">${esc(c.txt)}${x.achado ? `<div class="mut">${esc(x.achado.mensagem)}</div>` : ''}
-        <div style="margin-top:4px">${o ? `<a href="#" onclick="compararFotos(['${o.id}','${d.id}']);return false">🔍 comparar as 2 fotos</a>` : linkArquivo(d.arquivo_path, 'ver foto')}</div></td>
+        <div style="margin-top:4px">${o || referenciaDuplicada(d) ? `<a href="#" onclick="compararRegistroMarcado(DUPL[${lista.indexOf(x)}]);return false">Comparar comprovantes</a>` : linkArquivo(d.arquivo_path, 'ver foto')}</div></td>
       <td>${pode ? `<div class="row" style="flex-wrap:nowrap"><button class="btn b-ok" onclick="decidirDup(DUPL[${lista.indexOf(x)}].d, true)">Aprovar</button><button class="btn b-bad" onclick="decidirDup(DUPL[${lista.indexOf(x)}].d, false)">Reprovar</button></div>` : ''}</td></tr>`; };
   return `<div class="row dup-chips" style="gap:8px;margin:4px 0 10px">
       <span class="chip s-pendencia">SOMADAS no a pagar (ainda não pagas): ${somA.length} · ${brl(sv(somA))}</span>
