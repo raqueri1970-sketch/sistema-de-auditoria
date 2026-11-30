@@ -271,6 +271,7 @@ const item = (o) => ({ tipo_documento: 'comprovante', itens: [{ tipo_doc: 'cupom
     lotes.push(paginas);
     return { paginas: Array.from({ length: paginas }, (_, i) => ({ pagina: i + 1, situacao: 'lida',
       itens: [{ tipo_doc: lotes.length === 2 && i === 1 ? 'pendente' : 'recibo', valor: 20 + i, data: hoje,
+        autenticacao: i === 0 ? 'DOC_TESTE_IGUAL' : null,
         fornecedor: 'Mesma loja', categoria: 'materiais_insumos' }] })) };
   } };
   const sbPdf = criarSupabaseFalso();
@@ -282,13 +283,26 @@ const item = (o) => ({ tipo_documento: 'comprovante', itens: [{ tipo_doc: 'cupom
   await leitorPdf._relerPendentes();
   assert.deepStrictEqual(lotes, [5, 2]);
   assert.deepStrictEqual(sbPdf.tabela.slice(1).map(l => l.ia_json.pagina), [1, 2, 3, 4, 5, 6, 7]);
-  assert.strictEqual(sbPdf.tabela.filter(l => l.status === 'lancado').length, 6);
+  assert.strictEqual(sbPdf.tabela.filter(l => l.status === 'lancado').length, 5);
+  const original = sbPdf.tabela.find(l => l.ia_json?.pagina === 1);
+  const repetido = sbPdf.tabela.find(l => l.ia_json?.pagina === 6);
+  assert.strictEqual(repetido.status, 'duplicada');
+  assert.strictEqual(repetido.duplicado_de, original.id);
   assert.strictEqual(sbPdf.tabela.find(l => l.ia_json?.pagina === 7).status, 'pendente_leitura');
   assert.strictEqual(sbPdf.tabela[0].status, 'agrupado');
   await leitorPdf._relerPendentes();
   await leitorPdf.onMessage(pdf, {});
   assert.strictEqual(sbPdf.tabela.length, 8);
-  console.log('ok 14 PDF de 7 páginas: todos os lotes, recibos separados, pendência individual e nova tentativa sem duplicar');
+  const reenvioPdf = msgFalsa({}, { nome: 'Jhony' });
+  reenvioPdf.body = pdf.body;
+  reenvioPdf.downloadMedia = pdf.downloadMedia;
+  await leitorPdf.onMessage(reenvioPdf, {});
+  const registroReenvio = sbPdf.tabela.find(l => l.wa_msg_id === `${reenvioPdf.id.id}#0`);
+  assert.strictEqual(registroReenvio.status, 'duplicada');
+  assert.strictEqual(registroReenvio.duplicado_de, original.id);
+  assert.strictEqual(registroReenvio.ia_json.pagina, original.ia_json.pagina);
+  assert.strictEqual(registroReenvio.arquivo_path, original.arquivo_path);
+  console.log('ok 14 PDF de 7 páginas: lotes completos e ligação do original nas páginas repetidas e no reenvio');
 
   global.setInterval = realSetInterval; global.setTimeout = realSetTimeout;
   console.log(`\nTODOS OS CENARIOS PASSARAM (${linhas().length} linhas no banco simulado)`);

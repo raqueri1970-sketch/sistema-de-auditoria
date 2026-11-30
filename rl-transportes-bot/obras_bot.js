@@ -271,7 +271,7 @@ Responda SOMENTE JSON valido, sem markdown:
       if (tipo === 'outros' && num(it.valor) > 0 && ehCorridaApp(it, base.legenda)) { tipo = 'recibo'; it = { ...it, categoria: 'transporte_combustivel' }; }
       const valor = num(it.valor);
       const ehDespesa = TIPOS_DESPESA.includes(tipo) && valor > 0;
-      return { ...base, wa_msg_id: `${idMsg}#${i + inicio}`,
+      return { ...base, ...(pdf ? { id: crypto.randomUUID() } : {}), wa_msg_id: `${idMsg}#${i + inicio}`,
         categoria: CATEGORIAS.includes(it.categoria) ? it.categoria : 'diversos',
         valor: valor != null && valor >= 0 ? valor : 0,
         data_despesa: dataPlausivel(it.data, ts) || (pdf ? null : waData.substring(0, 10)),
@@ -400,8 +400,11 @@ Responda SOMENTE JSON valido, sem markdown:
     const nome = `OB_${ts}_${idMsg}_${(nomeRemetente || 'sem_nome').replace(/[^A-Za-z0-9]+/g, '_').substring(0, 20)}${isPdf ? '.pdf' : '.jpeg'}`;
     fs.writeFileSync(path.join(PASTA, nome), buf);
 
-    const { data: dupHash, error: erroHash } = await sb.from(TAB).select('id,wa_msg_id,valor,fornecedor,data_despesa,categoria').eq('arquivo_hash', hash).limit(1);
-    if (erroHash && isPdf) throw new Error(`Consulta de PDF repetido: ${erroHash.message}`);
+    const peloHash = () => sb.from(TAB).select('id,wa_msg_id,valor,fornecedor,data_despesa,categoria,arquivo_path,arquivo_nome,tipo_doc,ia_json')
+      .eq('arquivo_hash', hash);
+    let repetido = isPdf ? await peloHash().eq('status', 'lancado').order('wa_msg_id').limit(1) : await peloHash().limit(1);
+    if (isPdf && !repetido.error && !repetido.data?.length) repetido = await peloHash().limit(1);
+    if (repetido.error && isPdf) throw new Error(`Consulta de PDF repetido: ${repetido.error.message}`);
     const waData = new Date(ts).toISOString();
     const caminho = `${sombra ? 'sombra/' : ''}wa/${waData.substring(0, 7)}/${nome}`;
     // Contas a pagar (08/10/2026): todo recibo novo entra "a_pagar" e fecha por semana, por número de quem mandou.
@@ -409,13 +412,17 @@ Responda SOMENTE JSON valido, sem markdown:
       wa_data: waData, legenda: (msg.body || '').substring(0, 500) || null,
       arquivo_nome: nome, arquivo_path: caminho, arquivo_hash: hash };
 
-    if (dupHash && dupHash.length) {
+    if (repetido.data?.length) {
       // Mesma foto reenviada: status duplicada com o VALOR da foto original (para saber quanto foi duplicado) — não soma de novo.
-      const o = dupHash[0];
-      await sb.from(TAB).insert({ ...base, wa_msg_id: `${idMsg}#0`, categoria: CATEGORIAS.includes(o.categoria) ? o.categoria : 'diversos', valor: Number(o.valor) || 0,
+      const o = repetido.data[0];
+      const tipoReenvio = isPdf ? 'PDF reenviado' : 'Foto reenviada';
+      const evidenciaPdf = isPdf ? { arquivo_path: o.arquivo_path || caminho, arquivo_nome: o.arquivo_nome || nome,
+        tipo_doc: o.tipo_doc, ia_json: o.ia_json?.pagina ? { pagina: o.ia_json.pagina, total_paginas: o.ia_json.total_paginas } : null } : {};
+      const { error } = await sb.from(TAB).insert({ ...base, ...evidenciaPdf, wa_msg_id: `${idMsg}#0`, categoria: CATEGORIAS.includes(o.categoria) ? o.categoria : 'diversos', valor: Number(o.valor) || 0,
         fornecedor: o.fornecedor || null, data_despesa: o.data_despesa || null,
-        status: 'duplicada', duplicado_de: o.id, descricao: `Foto reenviada (igual a ${o.wa_msg_id}) — valor da foto original, NÃO somado`, revisado: false });
-      L(`Foto reenviada por ${nomeRemetente} — igual a ${dupHash[0].wa_msg_id}, nao somada`, 'warn');
+        status: 'duplicada', duplicado_de: o.id, descricao: `${tipoReenvio} (igual a ${o.wa_msg_id}) — valor do registro original fora do total`, revisado: false });
+      if (error) throw new Error(error.message);
+      L(`${tipoReenvio} por ${nomeRemetente} — igual a ${o.wa_msg_id}, nao somado`, 'warn');
       return 'duplicada';
     }
 
