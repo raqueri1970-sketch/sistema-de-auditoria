@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Module = require('module');
+const { execFileSync } = require('child_process');
 
 // ── Supabase falso: só o que o módulo usa (select/eq/like/not/order/limit/insert/update + storage) ──
 function criarSupabaseFalso() {
@@ -97,7 +98,7 @@ const item = (o) => ({ tipo_documento: 'comprovante', itens: [{ tipo_doc: 'cupom
   process.env.GEMINI_API_KEY = 'teste';
   process.env.GEMINI_MODELOS_FUNDO = 'modelo-fundo-teste';  // separado: o cenário 'IA fora' deixa os principais de lado por 3 min
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'obras-'));
-  for (const f of ['obras_bot.js', 'ia.js']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+  for (const f of ['obras_bot.js', 'obras_pdf.py', 'ia.js']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
   const logs = [];
   const sb = criarSupabaseFalso();
   const realSetInterval = global.setInterval, realSetTimeout = global.setTimeout;
@@ -252,6 +253,42 @@ const item = (o) => ({ tipo_documento: 'comprovante', itens: [{ tipo_doc: 'cupom
   assert.ok(sb2.tabela.some(l => l.fornecedor === 'Loja Sombra' && l.status === 'lancado'));
   assert.ok(sb2.tabela.every(l => l.arquivo_path.startsWith('sombra/')));
   console.log('ok 13 modo sombra nao toca na tabela nem na pasta oficiais');
+
+  // A resposta plana do modelo perdia o PDF inteiro. Um mal formato deixa o arquivo pendente e a releitura grava todo o lote.
+  const arquivo = path.join(dir, 'prestacao.pdf');
+  execFileSync('python', ['-c', 'import sys; from pypdf import PdfWriter\nw = PdfWriter()\nfor i in range(7): w.add_blank_page(100,100)\nw.write(sys.argv[1])', arquivo]);
+  const midia = fs.readFileSync(arquivo).toString('base64');
+  const pdf = msgFalsa({}, { nome: 'Jhony' });
+  pdf.body = 'Prestação de contas.pdf';
+  pdf.downloadMedia = async () => ({ data: midia, mimetype: 'application/pdf' });
+  let incompleta = true, lotes = [];
+  const iaPdf = { estado: () => 'teste', temAgora: () => true, ler: async (dados, mime, pedido) => {
+    assert.strictEqual(mime, 'application/pdf');
+    if (incompleta) return { tipo_doc: 'recibo', valor: 15 };
+    const paginas = Number(pedido.match(/contem (\d+) pagina/)[1]);
+    const lidas = Buffer.from(dados, 'base64').toString('latin1').match(/\/Type\s+\/Page\b/g);
+    assert.strictEqual(lidas.length, paginas);
+    lotes.push(paginas);
+    return { paginas: Array.from({ length: paginas }, (_, i) => ({ pagina: i + 1, situacao: 'lida',
+      itens: [{ tipo_doc: lotes.length === 2 && i === 1 ? 'pendente' : 'recibo', valor: 20 + i, data: hoje,
+        fornecedor: 'Mesma loja', categoria: 'materiais_insumos' }] })) };
+  } };
+  const sbPdf = criarSupabaseFalso();
+  const clientPdf = { ...client, getState: async () => 'DISCONNECTED' };
+  const leitorPdf = require(path.join(dir, 'obras_bot.js'))({ client: clientPdf, log: () => {}, sb: sbPdf, ia: iaPdf });
+  await leitorPdf.onMessage(pdf, {});
+  assert.deepStrictEqual(sbPdf.tabela.map(l => [l.wa_msg_id, l.status]), [[`${pdf.id.id}#0`, 'pendente_leitura']]);
+  incompleta = false;
+  await leitorPdf._relerPendentes();
+  assert.deepStrictEqual(lotes, [5, 2]);
+  assert.deepStrictEqual(sbPdf.tabela.slice(1).map(l => l.ia_json.pagina), [1, 2, 3, 4, 5, 6, 7]);
+  assert.strictEqual(sbPdf.tabela.filter(l => l.status === 'lancado').length, 6);
+  assert.strictEqual(sbPdf.tabela.find(l => l.ia_json?.pagina === 7).status, 'pendente_leitura');
+  assert.strictEqual(sbPdf.tabela[0].status, 'agrupado');
+  await leitorPdf._relerPendentes();
+  await leitorPdf.onMessage(pdf, {});
+  assert.strictEqual(sbPdf.tabela.length, 8);
+  console.log('ok 14 PDF de 7 páginas: todos os lotes, recibos separados, pendência individual e nova tentativa sem duplicar');
 
   global.setInterval = realSetInterval; global.setTimeout = realSetTimeout;
   console.log(`\nTODOS OS CENARIOS PASSARAM (${linhas().length} linhas no banco simulado)`);

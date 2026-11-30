@@ -18,12 +18,16 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const executar = promisify(execFile);
 
 const CATEGORIAS = ['materiais_insumos','alimentacao','transporte_combustivel','estacionamento','frete',
   'mao_de_obra_prestador','hospedagem','equipamento_manutencao','taxas','diversos'];
 const TIPOS_DESPESA = ['cupom_fiscal','nf','nfs','comprovante_pix','comprovante_ted','comprovante_boleto','comprovante_cartao','recibo'];
 
-const PROMPT = `Voce le comprovantes de despesas de OBRAS/REFORMAS de lojas de uma rede de calcados (Esposende).
+const REGRAS_LEITURA = `Voce le comprovantes de despesas de OBRAS/REFORMAS de lojas de uma rede de calcados (Esposende).
 Os documentos sao enviados pelo engenheiro/encarregado no grupo de WhatsApp: fotos de cupom fiscal, nota fiscal,
 recibo manuscrito, comprovante PIX/cartao, ou um PDF de "prestacao de contas" com varios comprovantes dentro.
 
@@ -57,10 +61,15 @@ Regras:
 - forma_pagamento: pix | dinheiro | cartao_credito | cartao_debito | boleto | transferencia | null
 - autenticacao: codigo de autenticacao/ID da transacao/NSU/chave de acesso da NF se visivel, senao null
 - confianca: 0.0 a 1.0
-Se o documento for a CAPA de uma prestacao de contas com totais, preencha tambem "resumo".
+Se o documento for a CAPA de uma prestacao de contas com totais, preencha tambem "resumo".`;
+const ITEM_JSON = '{"tipo_doc":"cupom_fiscal","categoria":"materiais_insumos","valor":null,"data":null,"hora":null,"fornecedor":null,"pagador":null,"cnpj":null,"descricao":null,"loja_obra":null,"forma_pagamento":null,"autenticacao":null,"confianca":0.5}';
+const RESUMO_JSON = '{"responsavel":null,"periodo":null,"valor_total":null,"valor_adiantado":null,"reembolso":null}';
 
+const PROMPT = `${REGRAS_LEITURA}
 Responda SOMENTE JSON valido, sem markdown:
-{"tipo_documento":"comprovante|prestacao_contas|orcamento|outros","itens":[{"tipo_doc":"cupom_fiscal","categoria":"materiais_insumos","valor":null,"data":null,"hora":null,"fornecedor":null,"pagador":null,"cnpj":null,"descricao":null,"loja_obra":null,"forma_pagamento":null,"autenticacao":null,"confianca":0.5}],"resumo":{"responsavel":null,"periodo":null,"valor_total":null,"valor_adiantado":null,"reembolso":null}}`;
+{"tipo_documento":"comprovante|prestacao_contas|orcamento|outros","itens":[${ITEM_JSON}],"resumo":${RESUMO_JSON}}`;
+const PAGINAS_POR_LOTE = 5;
+const prestacaoDeContas = s => /presta[cç][aã]o\s+de\s+contas/i.test(s || '');
 
 // Motivo "data futura / ano impossível" quando a data do comprovante é até hoje = engano da IA (não sabe o ano atual)
 function dataFuturaFalsa(motivo, dataFoto) {
@@ -142,7 +151,7 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
   }
 
   // Claude primeiro (melhor em manuscrito/PDF de prestação); sem crédito/erro → Gemini; tudo falhou → pendente_leitura.
-  const lerComIA = (base64, mimetype, prompt = PROMPT) => ia.ler(base64, mimetype, prompt, { maxTokens: 8192 });
+  const lerComIA = (base64, mimetype, prompt = PROMPT, validar = null) => ia.ler(base64, mimetype, prompt, { maxTokens: 8192, validar });
 
   function num(v) {
     if (v == null || v === '') return null;
@@ -151,10 +160,70 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
     if (s.includes(',') && s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
     const n = parseFloat(s); return isNaN(n) ? null : n;
   }
+
+  function validarLotePdf(leitura, quantidade) {
+    const paginas = leitura?.paginas;
+    if (!Array.isArray(paginas) || paginas.length !== quantidade) return false;
+    const ordens = new Set();
+    for (const p of paginas) {
+      if (!Number.isInteger(p?.pagina) || p.pagina < 1 || p.pagina > quantidade || ordens.has(p.pagina)) return false;
+      if (!Array.isArray(p.itens) || !['lida', 'sem_comprovante'].includes(p.situacao)) return false;
+      if ((p.situacao === 'lida') !== (p.itens.length > 0)) return false;
+      if (!p.itens.every(it => it && (['outros', 'orcamento', 'pendente'].includes(it.tipo_doc)
+        || (TIPOS_DESPESA.includes(it.tipo_doc) && Number.isFinite(num(it.valor)) && num(it.valor) > 0)))) return false;
+      ordens.add(p.pagina);
+    }
+    return true;
+  }
+
+  async function lerDocumento(buf, mimetype, legenda) {
+    if (mimetype !== 'application/pdf') return lerComIA(buf.toString('base64'), mimetype);
+    const pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'obras-pdf-'));
+    try {
+      const arquivo = path.join(pasta, 'original.pdf');
+      await fs.promises.writeFile(arquivo, buf);
+      const { stdout } = await executar('python', [path.join(__dirname, 'obras_pdf.py'), arquivo, String(PAGINAS_POR_LOTE)],
+        { timeout: 45000, windowsHide: true });
+      const total = Number(stdout.trim());
+      if (!Number.isSafeInteger(total) || total <= 0) throw new Error('PDF sem páginas legíveis');
+      const itens = [], resumos = [];
+      for (let inicio = 0; inicio < total; inicio += PAGINAS_POR_LOTE) {
+        const quantidade = Math.min(PAGINAS_POR_LOTE, total - inicio);
+        const lote = total <= PAGINAS_POR_LOTE ? buf : await fs.promises.readFile(path.join(pasta, `lote-${inicio}.pdf`));
+        const pedido = `${REGRAS_LEITURA}
+Este arquivo contem ${quantidade} pagina(s), numeradas de 1 a ${quantidade} neste lote. Examine todas, inclusive as imagens.
+Responda com uma entrada por pagina na ordem do arquivo. Marque "lida" quando houver algum item, "sem_comprovante" para capa,
+pagina sem despesa ou continuacao de comprovante ja identificado neste lote, e "ilegivel" quando faltar informacao para ler um item.
+Em "sem_comprovante" deixe "itens" vazio. Um pedido que informa que nao comprova pagamento e "outros". Para um recibo que
+parece incompleto ou uma tela que ainda pede pagamento, use "lida" e tipo_doc "pendente". Extraia apenas os campos visiveis
+e explique a pendencia na descricao. Uma nota e o comprovante do mesmo pagamento juntos formam um item.
+Use os titulos escritos acima dos recibos na descricao e registre a loja/obra quando o titulo mencionar uma.
+Responda SOMENTE JSON valido, sem markdown:
+{"paginas":[{"pagina":1,"situacao":"lida|sem_comprovante|ilegivel","itens":[${ITEM_JSON}]}],"resumo":${RESUMO_JSON}}`;
+        const validar = leitura => validarLotePdf(leitura, quantidade);
+        const leitura = await lerComIA(lote.toString('base64'), mimetype, pedido, validar);
+        if (!validar(leitura)) throw new Error(`Leitura incompleta nas páginas ${inicio + 1} a ${inicio + quantidade}`);
+        for (const p of leitura.paginas.sort((a, b) => a.pagina - b.pagina)) {
+          itens.push(...p.itens.map(it => ({ ...it, pagina: inicio + p.pagina })));
+        }
+        if (leitura.resumo && Object.values(leitura.resumo).some(v => v != null)) resumos.push(leitura.resumo);
+      }
+      if (prestacaoDeContas(legenda) && !itens.some(it => it.tipo_doc === 'pendente' || TIPOS_DESPESA.includes(it.tipo_doc))) {
+        throw new Error('Nenhum recibo confirmado na prestação de contas');
+      }
+      return { itens, total_paginas: total, resumo: resumos[0] || null };
+    } finally {
+      await fs.promises.rm(pasta, { recursive: true, force: true });
+    }
+  }
   // Data lida tem que fazer sentido perto da data da mensagem (até 120 dias antes, 3 depois); senão vale a data da mensagem.
   const dataPlausivel = (d, tsMsg) => { const ok = dataOk(d); if (!ok) return null;
     const t = new Date(ok + 'T12:00:00-03:00').getTime(); return (t >= tsMsg - 120 * 864e5 && t <= tsMsg + 3 * 864e5) ? ok : null; };
-  const dataOk = d => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= '2024-01-01' && d <= '2030-12-31') ? d : null;
+  function dataOk(d) {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '2024-01-01' || d > '2030-12-31') return null;
+    const data = new Date(d + 'T00:00:00Z');
+    return Number.isFinite(data.getTime()) && data.toISOString().startsWith(d) ? d : null;
+  }
 
   // Nota fiscal = UMA despesa (14/10/2026): se a IA ainda devolver um item por produto da mesma nota
   // (mesmo fornecedor, data e autenticação), junta tudo num item só com o total e os produtos na descrição.
@@ -193,25 +262,26 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
   }
 
   // Converte a resposta da IA em linhas de obras_comprovantes (uma por comprovante do documento).
-  function montarLinhas(ia, erroIA, base, idMsg, ts) {
+  function montarLinhas(ia, erroIA, base, idMsg, ts, inicio = 0) {
     const waData = new Date(ts).toISOString();
-    const itens = (ia && Array.isArray(ia.itens) && ia.itens.length) ? juntarItensDaNota(ia.itens) : [{}];
+    const pdf = Number.isInteger(ia?.total_paginas);
+    const itens = Array.isArray(ia?.itens) && ia.itens.length ? (pdf ? ia.itens : juntarItensDaNota(ia.itens)) : [{}];
     return itens.map((it, i) => {
       let tipo = it.tipo_doc || (ia ? 'outros' : null);
       if (tipo === 'outros' && num(it.valor) > 0 && ehCorridaApp(it, base.legenda)) { tipo = 'recibo'; it = { ...it, categoria: 'transporte_combustivel' }; }
       const valor = num(it.valor);
       const ehDespesa = TIPOS_DESPESA.includes(tipo) && valor > 0;
-      return { ...base, wa_msg_id: `${idMsg}#${i}`,
+      return { ...base, wa_msg_id: `${idMsg}#${i + inicio}`,
         categoria: CATEGORIAS.includes(it.categoria) ? it.categoria : 'diversos',
         valor: valor != null && valor >= 0 ? valor : 0,
-        data_despesa: dataPlausivel(it.data, ts) || waData.substring(0, 10),
+        data_despesa: dataPlausivel(it.data, ts) || (pdf ? null : waData.substring(0, 10)),
         hora_documento: it.hora || null, pagador: it.pagador || null, cnpj: it.cnpj || null,
         fornecedor: it.fornecedor || (tipo === 'recibo' && it.categoria === 'transporte_combustivel' && ehCorridaApp(it, base.legenda) ? 'Uber/99 (corrida de app)' : null),
         descricao: descricaoCom(it.descricao, base.legenda) || (erroIA ? `Leitura pendente: ${erroIA}`.substring(0, 300) : null),
         loja: it.loja_obra || null, forma_pagamento: it.forma_pagamento || null, autenticacao: it.autenticacao || null,
         tipo_doc: tipo, confianca_ocr: typeof it.confianca === 'number' ? it.confianca : null,
-        status: !ia ? 'pendente_leitura' : ehDespesa ? 'lancado' : (tipo === 'orcamento' ? 'orcamento' : 'nao_despesa'),
-        revisado: false, ia_json: i === 0 ? ia : null };
+        status: !ia || tipo === 'pendente' ? 'pendente_leitura' : ehDespesa ? 'lancado' : (tipo === 'orcamento' ? 'orcamento' : 'nao_despesa'),
+        revisado: false, ia_json: pdf ? { ...it, total_paginas: ia.total_paginas, resumo: ia.resumo } : i === 0 ? ia : null };
     });
   }
 
@@ -225,27 +295,36 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
   // Mesmo documento = mesma autenticacao/NSU com o mesmo valor, ou mesmo favorecido + valor + data + hora ate os segundos.
   // Valor + data + fornecedor sem a hora completa (ou com hora diferente) NAO e duplicidade. A foto identica e tratada antes (hash).
   async function marcarDuplicados(linhas, ignorarIds = []) {
+    const vistos = [];
     for (const l of linhas) {
       if (l.status !== 'lancado') continue;
       let achou = null;
       const aut = String(l.autenticacao || '').replace(/\s+/g, '');
       if (aut.length >= 6) {
-        const { data } = await sb.from(TAB).select('id,wa_msg_id,status,valor').eq('autenticacao', l.autenticacao).eq('status', 'lancado').limit(5);
+        const { data, error } = await sb.from(TAB).select('id,wa_msg_id,status,valor').eq('autenticacao', l.autenticacao).eq('status', 'lancado').limit(5);
+        if (error && l.ia_json?.total_paginas) throw new Error(`Consulta de duplicidade: ${error.message}`);
         achou = (data || []).find(r => !ignorarIds.includes(r.id) && Math.abs(Number(r.valor) - Number(l.valor)) < 0.005) || null;
       }
       const h = normHoraSeg(l.hora_documento);
+      if (!achou && l.ia_json?.total_paginas) {
+        achou = vistos.find(r => Number(r.valor) === Number(l.valor) && (
+          (aut.length >= 6 && String(r.autenticacao || '').replace(/\s+/g, '') === aut)
+          || (h && l.data_despesa && l.fornecedor && r.data_despesa === l.data_despesa
+            && normHoraSeg(r.hora_documento) === h && normForn(r.fornecedor) === normForn(l.fornecedor)))) || null;
+      }
       if (!achou && h && l.valor > 0 && l.data_despesa && l.fornecedor) {
-        const { data } = await sb.from(TAB).select('id,wa_msg_id,fornecedor,hora_documento')
+        const { data, error } = await sb.from(TAB).select('id,wa_msg_id,fornecedor,hora_documento')
           .eq('valor', l.valor).eq('data_despesa', l.data_despesa).eq('status', 'lancado').limit(20);
+        if (error && l.ia_json?.total_paginas) throw new Error(`Consulta de duplicidade: ${error.message}`);
         const f = normForn(l.fornecedor);
         achou = (data || []).find(r => !ignorarIds.includes(r.id) && f && normForn(r.fornecedor) === f && normHoraSeg(r.hora_documento) === h) || null;
       }
       if (achou) {
         l.status = 'duplicada';
-        l.duplicado_de = achou.id;   // 19/10/2026: liga ao original (de qualquer periodo) para as telas mostrarem os dois
+        l.duplicado_de = achou.id || null;
         l.descricao = `Duplicado de ${achou.wa_msg_id || achou.id} — nao somado. ${l.descricao || ''}`.substring(0, 500);
         L(`Comprovante repetido (${l.fornecedor} R$ ${l.valor} ${l.data_despesa}) — igual a ${achou.wa_msg_id || achou.id}, nao somado`, 'warn');
-      }
+      } else vistos.push(l);
     }
   }
 
@@ -258,18 +337,35 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
     let ok = 0;
     for (const r of data) {
       try {
+        const idMsg = String(r.wa_msg_id).replace(/#\d+$/, '');
+        const mt = /\.pdf$/i.test(r.arquivo_nome || r.arquivo_path || '') ? 'application/pdf' : 'image/jpeg';
+        if (mt === 'application/pdf') {
+          // O lote inteiro começa em #1. Se a confirmação falhou após o INSERT, #1 confirma que todos os itens foram gravados.
+          const { data: feitos, error: eFeitos } = await sb.from(TAB).select('id').eq('wa_msg_id', `${idMsg}#1`).limit(1);
+          if (eFeitos) throw new Error(eFeitos.message);
+          if (feitos?.length) {
+            await concluirReleituraPdf(r.id);
+            ok++;
+            continue;
+          }
+        }
         let buf = null;
         const local = path.join(PASTA, r.arquivo_nome || '');
         if (r.arquivo_nome && fs.existsSync(local)) buf = fs.readFileSync(local);
         else if (r.arquivo_path) { const dl = await sb.storage.from('obras-comprovantes').download(r.arquivo_path); if (!dl.error) buf = Buffer.from(await dl.data.arrayBuffer()); }
         if (!buf) continue;
-        const mt = /\.pdf$/i.test(r.arquivo_nome || r.arquivo_path || '') ? 'application/pdf' : 'image/jpeg';
-        const ia = await lerComIA(buf.toString('base64'), mt);
-        const idMsg = String(r.wa_msg_id).replace(/#\d+$/, '');
+        const leitura = await lerDocumento(buf, mt, r.legenda);
         const base = { origem: r.origem, remetente: r.remetente, remetente_numero: r.remetente_numero, situacao_pagamento: r.situacao_pagamento,
           wa_data: r.wa_data, legenda: r.legenda, arquivo_nome: r.arquivo_nome, arquivo_path: r.arquivo_path, arquivo_hash: r.arquivo_hash };
-        const linhas = montarLinhas(ia, null, base, idMsg, new Date(r.wa_data || r.created_at).getTime());
+        const linhas = montarLinhas(leitura, null, base, idMsg, new Date(r.wa_data || r.created_at).getTime(), mt === 'application/pdf' ? 1 : 0);
         await marcarDuplicados(linhas, [r.id]);
+        if (mt === 'application/pdf') {
+          const { error: eLote } = await sb.from(TAB).insert(linhas);
+          if (eLote) throw new Error(eLote.message);
+          await concluirReleituraPdf(r.id);
+          ok++;
+          continue;
+        }
         const [primeira, ...resto] = linhas;
         const { error: e1 } = await sb.from(TAB).update({ ...primeira, updated_at: new Date().toISOString() }).eq('id', r.id);
         if (e1) throw new Error(e1.message);
@@ -280,6 +376,12 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
     if (ok) L(`Releitura: ${ok} de ${data.length} comprovante(s) pendente(s) lido(s)`);
   }
 
+  async function concluirReleituraPdf(id) {
+    const { error } = await sb.from(TAB).update({ status: 'agrupado', descricao: 'PDF processado em recibos individuais',
+      updated_at: new Date().toISOString() }).eq('id', id).eq('status', 'pendente_leitura');
+    if (error) throw new Error(error.message);
+  }
+
   // Processa UMA mensagem com mídia. Retorna 'ja_lancada' | 'duplicada' | 'erro_download' | 'ignorada' | n (itens lançados)
   async function processar(msg, nomeRemetente, { simular = false, numero = null } = {}) {
     if (!sb) throw new Error('Supabase indisponivel');
@@ -287,18 +389,19 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
     if (simular) return 'faltando';
     const media = await baixar(msg, nomeRemetente);
     if (!media) return 'erro_download';
-    const mt = media.mimetype || '';
+    const buf = Buffer.from(media.data, 'base64');
+    const mt = buf.subarray(0, 5).toString() === '%PDF-' ? 'application/pdf' : media.mimetype || '';
     const isImg = mt.startsWith('image/'), isPdf = mt === 'application/pdf';
     if (!isImg && !isPdf) { L(`Tipo ignorado (${mt}) de ${nomeRemetente}`); return 'ignorada'; }
 
-    const buf = Buffer.from(media.data, 'base64');
     const hash = crypto.createHash('sha256').update(buf).digest('hex');
     const ts = msg.timestamp ? msg.timestamp * 1000 : Date.now();
     const idMsg = idMsgCurto(msg) || crypto.randomBytes(6).toString('hex');
     const nome = `OB_${ts}_${idMsg}_${(nomeRemetente || 'sem_nome').replace(/[^A-Za-z0-9]+/g, '_').substring(0, 20)}${isPdf ? '.pdf' : '.jpeg'}`;
     fs.writeFileSync(path.join(PASTA, nome), buf);
 
-    const { data: dupHash } = await sb.from(TAB).select('id,wa_msg_id,valor,fornecedor,data_despesa,categoria').eq('arquivo_hash', hash).limit(1);
+    const { data: dupHash, error: erroHash } = await sb.from(TAB).select('id,wa_msg_id,valor,fornecedor,data_despesa,categoria').eq('arquivo_hash', hash).limit(1);
+    if (erroHash && isPdf) throw new Error(`Consulta de PDF repetido: ${erroHash.message}`);
     const waData = new Date(ts).toISOString();
     const caminho = `${sombra ? 'sombra/' : ''}wa/${waData.substring(0, 7)}/${nome}`;
     // Contas a pagar (08/10/2026): todo recibo novo entra "a_pagar" e fecha por semana, por número de quem mandou.
@@ -319,14 +422,15 @@ module.exports = function criarModuloObras({ client, log, sb, baixarMidiaPelaPag
     for (let t = 1; t <= 3; t++) {
       const up = await sb.storage.from('obras-comprovantes').upload(caminho, buf, { contentType: isPdf ? 'application/pdf' : mt, upsert: false });
       if (!up.error || /exists|Duplicate/i.test(up.error.message)) break;
+      if (t === 3 && isPdf) throw new Error(`Upload do PDF falhou (${nome}): ${up.error.message}`);
       if (t === 3) L(`Upload do arquivo falhou (${nome}): ${up.error.message} — copia local em fotos_obras`, 'warn');
       else await new Promise(r => setTimeout(r, 5000 * t));
     }
 
     let ia = null, erroIA = null;
-    try { ia = await lerComIA(media.data, mt); } catch (e) { erroIA = e.message; L(`IA falhou em ${nome}: ${e.message}`, 'warn'); }
+    try { ia = await lerDocumento(buf, mt, base.legenda || media.filename); } catch (e) { erroIA = e.message; L(`IA falhou em ${nome}: ${e.message}`, 'warn'); }
 
-    const linhas = montarLinhas(ia, erroIA, base, idMsg, ts);
+    const linhas = montarLinhas(ia, erroIA, base, idMsg, ts, isPdf && ia ? 1 : 0);
     await marcarDuplicados(linhas);
     const { error } = await sb.from(TAB).insert(linhas);
     if (error) { L(`Gravar no Supabase falhou (${nome}): ${error.message}`, 'error'); throw new Error(error.message); }
