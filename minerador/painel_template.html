@@ -438,6 +438,43 @@ function fichaLista(titulo, sub, ls) {
   return cab(esc(titulo), sub) + chipsDor(ls) + listaProdHTML(ls);
 }
 
+function fornecedorProduto(l) {
+  const chave = 'minerador:fornecedor:' + JSON.stringify([l.anunciante, l.link_loja || l.produto]);
+  const consulta = l.keyword && l.keyword !== '*' ? l.keyword : l.produto;
+  let link = '';
+  try { link = urlFornecedor(localStorage.getItem(chave)); } catch {}
+  return linhaFornecedor(chave, consulta, link);
+}
+
+function linhaFornecedor(chave, consulta, link) {
+  const busca = 'https://www.aliexpress.com/wholesale?SearchText=' + encodeURIComponent(consulta || '');
+  return `<div class="linha">Fornecedor: ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Equivalente localizado ↗</a>` : `<a href="${esc(busca)}" target="_blank" rel="noopener noreferrer">Buscar no AliExpress ↗</a>`}
+    · <button type="button" class="lnk" data-fornecedor="${esc(chave)}" data-consulta="${esc(consulta || '')}">${link ? 'Editar link' : 'Registrar link'}</button></div>`;
+}
+
+function urlFornecedor(valor) {
+  try {
+    const url = new URL(valor);
+    return url.protocol === 'https:' && url.pathname !== '/' && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
+$('ficha').addEventListener('click', e => {
+  const botao = e.target.closest('[data-fornecedor]');
+  if (!botao) return;
+  const chave = botao.dataset.fornecedor;
+  try {
+    const valor = prompt('Cole o link direto do equivalente no fornecedor. Para remover, deixe em branco.', localStorage.getItem(chave) || '');
+    if (valor === null) return;
+    const url = urlFornecedor(valor.trim());
+    if (valor.trim() && !url) { alert('Use um link HTTPS direto da página do produto.'); return; }
+    if (url) localStorage.setItem(chave, url);
+    else localStorage.removeItem(chave);
+    const linha = botao.parentElement;
+    linha.outerHTML = linhaFornecedor(chave, botao.dataset.consulta, url);
+  } catch { alert('O navegador não permitiu salvar o link neste painel.'); }
+});
+
 function fichaProduto(l) {
   const [dc, dt, dx] = diagnostico(l), serie = (l.serie || []).slice(0, 8), max = Math.max(1, ...serie);
   const rot = ['esta sem.', '1 sem.', '2 sem.', '3 sem.', '4 sem.', '5 sem.', '6 sem.', '7 sem.'];
@@ -453,6 +490,7 @@ function fichaProduto(l) {
         <div class="linha">Anunciante: <span class="lnk" ${clk('anun', l.anunciante, 'Ver ficha do anunciante')}>${esc(l.anunciante)}</span>
           <a href="${esc(l.link_anunciante)}" target="_blank" title="Abrir na Biblioteca da Meta">↗</a></div>
         <div class="linha">Loja: ${l.link_loja ? `<a href="${esc(l.link_loja)}" target="_blank">${esc(l.dominio || l.link_loja)}</a>` : 'sem link de loja'}</div>
+        ${fornecedorProduto(l)}
         <div class="linha">Dor: <span class="lnk" ${clk('dor', l.dor, 'Ver todos os produtos desta dor')}>${esc(l.dor)}</span>${posDor ? ` <small>(#${posDor} da dor)</small>` : ''} · Busca: ${esc(l.keyword === '*' ? '(sem palavra-chave)' : l.keyword)}</div>
         <div class="linha">1º anúncio: <b>${dataBR(l.primeiro)}</b> · mais recente: <b>${dataBR(l.mais_recente)}</b></div>
         <div class="veredito ${dc}"><b>${dt}</b>${dx}</div>

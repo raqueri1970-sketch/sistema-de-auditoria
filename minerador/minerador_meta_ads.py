@@ -127,6 +127,14 @@ def classificar_segmento(titulo, texto, link):
         m = rx.search(tudo)
         if m and not (motivo == "Calcado/roupa" and _SEG_PERMITE.search(tudo)):
             return False, f"{motivo} ('{m.group(0)}')"
+    if re.search(r"\b(pillows?|cushions?)\b", tudo, re.I):
+        return False, "Travesseiro ou almofada"
+    if not dom or not caminho.strip("/ ") or re.search(r"\b(collections?|collections all|quiz|blogs?|search|cart|clearance)\b", caminho, re.I):
+        return False, "Pagina generica ou sem produto verificavel"
+    if re.search(r"\b(gemtesa|vibegron|lynkuet|elinzanetant|winona|happyv|happy v|clinic|ski mask|gummies|capsules|probiotic)\b", tudo + " " + dom, re.I):
+        return False, "Medicamento, suplemento, servico ou fora do nicho"
+    if not re.search(r"\b(massager|massage|microcurrent|ems|tens|led|red light|laser|heating pad|compression|electric|electronic|device|therapy|scalp brush|serum|cream|lotion|gel|foundation|cleanser|mask|patch|pillow|brace|insoles?|orthotics?|corrector|whitening|toothbrush|flosser|epilator|trimmer|roller|lash|eyelash|moisturizer|sunscreen|balm)\b", tudo, re.I):
+        return False, "Sem evidencia positiva de produto fisico do nicho"
     return True, ""
 
 
@@ -1273,8 +1281,8 @@ def main():
     ap.add_argument("--keyword")
     ap.add_argument("--pais", default="US")
     ap.add_argument("--headless", action="store_true")
-    ap.add_argument("--min-anuncios", type=int, default=40)
-    ap.add_argument("--max-dias", type=int, default=45)
+    ap.add_argument("--min-anuncios", type=int, default=50)
+    ap.add_argument("--max-dias", type=int, default=30)
     ap.add_argument("--max-anunciantes", type=int, default=40)
     ap.add_argument("--rolagens", type=int, default=12)
     ap.add_argument("--rolagens-anunciante", type=int, default=30)
