@@ -677,11 +677,28 @@ class Agente:
         jan = {n: self._janela(serie, d) for n, d in JANELAS} if serie else {}
         hist_ok = len(serie) >= 2 and (serie[-1]["ts"] - serie[0]["ts"]) >= 20 * 3600 and \
             atual and atual["leitura_id"] == serie[-1]["leitura_id"]
+        fonte_serie = "leituras completas do produto"
+        if not hist_ok and atual:
+            # Anunciante grande (leitura parcial): usa o TOTAL de anuncios ativos que a propria Meta informa,
+            # somente quando este produto concentra >= 70% dos anuncios do anunciante.
+            dados_u = _uj(u.get("dados"), {}) or {}
+            tot_amostra = dados_u.get("total_anunciante") or 0
+            share = (u["ativos"] or 0) / tot_amostra if tot_amostra else 0
+            if share >= 0.7:
+                st = [dict(r) for r in self.q(
+                    """select max(ts) ts, max(total_meta) ativos, max(id) leitura_id from leituras where page_id=?
+                       and total_meta > 0 and (motivo not like 'bloqueio%') group by coleta_id order by ts""", u["page_id"])]
+                ult_leit = self.q1("select max(id) i from leituras where page_id=?", u["page_id"])["i"]
+                if len(st) >= 2 and st[-1]["ts"] - st[0]["ts"] >= 20 * 3600 and st[-1]["leitura_id"] == ult_leit:
+                    serie, hist_ok = st, True
+                    fonte_serie = f"total de anuncios ativos do anunciante informado pela Meta (produto = {round(100 * share)}% da amostra)"
+                    jan = {n: self._janela(serie, d) for n, d in JANELAS}
         iniciados = {}
         if atual:
             s = self.q1("select * from snaps where leitura_id=? and unidade_id=?", atual["leitura_id"], uid)
             iniciados = {"24h": s["novos_1"], "3d": s["novos_3"], "7d": s["novos_7"], "14d": s["novos_14"], "30d": s["novos_30"]}
         mov = None
+        base_produto = fonte_serie.startswith("leituras completas")
         if hist_ok:
             base = jan.get("7d") or jan.get("3d") or jan.get("14d") or jan.get("24h") or jan.get("30d")
             if base:
@@ -691,9 +708,9 @@ class Agente:
                 f = 0 if ab <= ruido else 0.5 * min(ab / 25, 1) + 0.5 * min(pct / 0.6, 1)
                 comp["crescimento"] = round(35 * f, 1)
                 ev.append(f"Anuncios ativos: {base['de']} -> {base['para']} em {base['horas']}h "
-                          f"({'+' if ab >= 0 else ''}{ab}, {base['pct']}%) [medido entre leituras completas]")
-                mov = self._movimento(uid, base["ref_leitura"], base["atual_leitura"])
-                if mov["antes"]:
+                          f"({'+' if ab >= 0 else ''}{ab}, {base['pct']}%) [fonte: {fonte_serie}]")
+                mov = self._movimento(uid, base["ref_leitura"], base["atual_leitura"]) if base_produto else None
+                if mov and mov["antes"]:
                     comp["permanencia"] = round(15 * (mov["permanencia"] or 0), 1)
                     ev.append(f"Permanencia: {mov['mantidos']} de {mov['antes']} anuncios anteriores seguem ativos; "
                               f"{mov['novos']} novos, {mov['desativados']} desativados")
@@ -735,7 +752,7 @@ class Agente:
             ev.append(f"{na} anunciante(s) novo(s) no mesmo produto em 7 dias")
         coberto = sum(PESOS_SS[k] for k in comp)
         score = round(100 * sum(comp.values()) / coberto) if coberto else None
-        return {"score": score, "cobertura": round(coberto / 100, 2), "provisorio": not hist_ok,
+        return {"score": score, "cobertura": round(coberto / 100, 2), "provisorio": not hist_ok, "fonte_serie": fonte_serie,
                 "componentes": comp, "evidencias": ev, "janelas": jan, "iniciados": iniciados, "movimento": mov,
                 "n_leituras_comparaveis": len(serie)}
 
@@ -807,6 +824,8 @@ class Agente:
         dados = _uj(u.get("dados"), {}) or {}
         completa = dados.get("leitura_completa")
         n = ss.get("n_leituras_comparaveis", 0)
+        if not ss["provisorio"] and not (ss.get("fonte_serie") or "").startswith("leituras completas"):
+            return "Media" if n >= 3 and ds["cobertura"] >= 0.5 else "Baixa"
         if completa and n >= 3 and ds["cobertura"] >= 0.7:
             return "Alta"
         if completa and (n >= 2 or ds["cobertura"] >= 0.5):

@@ -113,6 +113,17 @@ class TestConfiabilidade(Base):
         self.assertNotIn("fornecedor", ds["componentes"])           # nao pesquisado = fora da cobertura
         self.assertLess(ds["cobertura"], 1)
 
+    def test_anunciante_grande_usa_total_da_meta_se_produto_dominante(self):
+        t = time.time() - 4 * 86400
+        self.leitura(t, ads(300), total=1000)                         # leitura parcial (300 de ~1000)
+        self.leitura(t + 3 * 86400, ads(300, prefixo="g"), total=1400)
+        ss = A._uj(self.unidade()["dados"])["ss"]
+        self.assertFalse(ss["provisorio"])
+        self.assertIn("informado pela Meta", ss["fonte_serie"])
+        self.assertEqual(ss["janelas"]["3d"]["abs"], 400)
+        self.assertIsNone(ss["movimento"])                            # desativados NAO sao inferidos
+        self.assertNotEqual(self.unidade()["confianca"], "Alta")
+
     def test_rodada_refeita_nao_e_importada_duas_vezes(self):
         dig = A._digital(["1", "2", "3"])
         self.ag.iniciar_coleta("x", {"digital": dig})
