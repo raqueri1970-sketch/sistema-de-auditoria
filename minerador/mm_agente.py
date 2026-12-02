@@ -802,7 +802,18 @@ class Agente:
             if (r["at"] or 0) >= 10 and ((r["ss"] or 0) >= 40 or (r["ds"] or 0) >= 50):
                 out.append((prio, r["pid"]))
         out.sort(reverse=True)
-        return [self.info_para_fornecedor(pid) for _, pid in out[:n]]
+        res = []
+        for _, pid in out:
+            info = self.info_para_fornecedor(pid)
+            if info["consultas"] or info["imagens"] or info["imagem_loja"]:
+                res.append(info)
+            else:
+                self.x("insert or replace into forn_buscas values (?,?,?,?)", pid, agora(), "sem_consulta",
+                       "nao ha descricao de produto suficiente (titulos de oferta/advertorial) para pesquisar")
+            if len(res) >= n:
+                break
+        self.commit()
+        return res
 
     def info_para_fornecedor(self, pid):
         u = self.q1("select * from unidades where produto_id=? order by ativos desc limit 1", pid)
@@ -813,11 +824,15 @@ class Agente:
         kws = T.extrair_keywords(textos + " " + " ".join((a["texto"] or "")[:300] for a in ads), 6)
         nome = loja.get("produto_titulo") or u["nome"]
         consultas = []
-        base = T.nome_de_slug(u["link_loja"] or "") or nome
-        for c in [base] + kws:
+        base = [loja.get("produto_titulo") or "", T.nome_de_slug(u["link_loja"] or ""), u["nome"] or ""]
+        for c in base + kws:
+            if not c or not T._PROD_RX.search(c):
+                continue   # titulo de advertorial/oferta nao descreve o produto
             c = re.sub(r"\b(the|official|original|new|\d+% off)\b", " ", (c or "").lower())
+            if T.marca_famosa(c):
+                continue
             c = " ".join(T.tokens(c)[:6])
-            if c and c not in consultas:
+            if c and c not in consultas and len(c.split()) >= 2:
                 consultas.append(c)
         return {"produto_id": pid, "nome": nome, "consultas": consultas[:3], "tecnologia": u["tecnologia"],
                 "imagem_loja": loja.get("imagem_produto") or "",

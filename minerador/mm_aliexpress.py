@@ -136,9 +136,15 @@ def _detalhe(page, it):
         txt = corpo
     loja = ""
     try:
-        el = page.locator('a[href*="/store/"]').first
-        if el.count():
-            loja = el.inner_text(timeout=3000).strip().split("\n")[0][:80]
+        for el in page.locator('a[href*="/store/"]').all()[:6]:
+            for linha in (el.inner_text(timeout=3000) or "").split("\n"):
+                linha = re.sub(r"^\s*(sold by|by)\s*", "", linha.strip(), flags=re.I)
+                linha = re.sub(r"\s*\(.*$", "", linha).strip()
+                if len(linha) >= 3 and not re.fullmatch(r"(store|visit store|follow(ed)?|message|contact|top brand|choice)", linha, re.I):
+                    loja = linha[:80]
+                    break
+            if loja:
+                break
     except Exception:
         pass
     it["loja"] = loja or it.get("loja", "")
