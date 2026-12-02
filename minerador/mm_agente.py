@@ -384,6 +384,26 @@ class Agente:
                criativos, le["completa"], le["origem"] or "robo")
         return uid
 
+    def reclassificar_textos(self):
+        """Reaplica a base de conhecimento (filtro de segmento, subnicho, tecnologia, marca) a toda a memoria.
+        Usado quando as regras de mm_texto.py evoluem - sem precisar minerar de novo."""
+        n = 0
+        for u in self.q("select id, page_id, chave, anunciante, nome, link_loja, dominio from unidades"):
+            ads = self.q("select titulo, texto from anuncios where page_id=? and chave=? limit 10", u["page_id"], u["chave"])
+            titulos = [a["titulo"] for a in ads if T.nome_util(a["titulo"])]
+            textos = " ".join(dict.fromkeys(a["texto"] for a in ads if a["texto"]))[:1500]
+            ok, motivo = T.filtrar_segmento(" ".join(titulos[:3]) or u["nome"], textos, u["link_loja"] or "", u["anunciante"])
+            marca = T.marca_famosa(u["anunciante"], L.dominio_base(u["dominio"] or ""), u["nome"])
+            sub = T.subnicho(u["nome"], " ".join(titulos[:5]), textos)
+            tecs = T.tecnologias(u["nome"], " ".join(titulos[:5]), textos)
+            self.x("update unidades set segmento_ok=?, motivo_exclusao=?, subnicho=?, tecnologia=?, marca_famosa=? where id=?",
+                   1 if ok else 0, motivo, sub, ", ".join(tecs), marca, u["id"])
+            n += 1
+        self.commit()
+        self._agrupar_produtos()
+        self.pontuar([r["id"] for r in self.q("select id from unidades")])
+        return n
+
     # ---------------------------------------------------- agrupamento
     def _agrupar_produtos(self):
         """Une unidades do MESMO produto: mesma pagina de produto (dominio+caminho), mesma foto (dHash) ou

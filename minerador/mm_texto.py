@@ -157,11 +157,11 @@ DORES = [
     ("Insonia / sono", r"insomnia|can'?t sleep|sleep better|deep sleep|insomnio|dormir"),
     ("Acne / cravos", r"acne|pimple|breakout|blackhead|zit|espinilla|granos|puntos negros"),
     ("Manchas", r"dark spots|hyperpigmentation|melasma|age spots|sun spots|manchas"),
-    ("Rugas / flacidez", r"wrinkle|fine lines|sagging|crepey|loose skin|anti[- ]?aging|arrugas|flacidez"),
+    ("Rugas / flacidez", r"wrinkle|fine lines|sagging|crepey|loose skin|anti[- ]?aging|signs of aging|firming|arrugas|flacidez"),
     ("Poros", r"large pores|enlarged pores|poros"),
     ("Cicatrizes / estrias", r"scar|stretch marks|cicatri|estr[ií]as"),
     ("Papada", r"double chin|turkey neck|papada|jowls"),
-    ("Olheiras / bolsas", r"dark circles|under[- ]eye bags|puffy eyes|ojeras|bolsas"),
+    ("Olheiras / bolsas", r"dark circles|under[- ]eye bags|eye bags|puffy eyes|ojeras|bolsas"),
     ("Celulite", r"cellulite|celulitis"),
     ("Queda de cabelo", r"hair loss|thinning hair|bald|receding|ca[ií]da del cabello|alopecia"),
     ("Clareamento / sensibilidade dental", r"teeth whitening|yellow teeth|sensitive teeth|blanqueamiento|dientes"),
@@ -383,13 +383,43 @@ def subnicho(*textos):
     if not melhor:
         ds = dores(t)
         mapa = {"Dor cervical": "Ortopedia - cervical", "Dor lombar / ciatica": "Ortopedia - lombar",
-                "Dor no joelho": "Ortopedia - joelho", "Fungo nas unhas": "Pes e podologia",
-                "Acne / cravos": "Skincare e dermatologia", "Queda de cabelo": "Saude capilar",
-                "Ronco": "Sono e respiracao"}
+                "Dor no joelho": "Ortopedia - joelho", "Dor no ombro": "Ortopedia - ombro",
+                "Dor no quadril": "Ortopedia - quadril", "Maos / punhos / tunel do carpo": "Ortopedia - maos, punhos e dedos",
+                "Articulacoes / artrite": "Articulacoes, rigidez e mobilidade",
+                "Rigidez / recuperacao muscular": "Fisioterapia e reabilitacao",
+                "Pernas cansadas / inchaco": "Circulacao e pernas", "Circulacao / varizes": "Circulacao e pernas",
+                "Neuropatia": "Pes e podologia", "Fungo nas unhas": "Pes e podologia",
+                "Fascite plantar / dor nos pes": "Pes e podologia", "Joanete": "Pes e podologia",
+                "Calcanhar rachado": "Pes e podologia", "Ronco": "Sono e respiracao",
+                "Bruxismo / mandibula": "Sono e respiracao", "Respiracao nasal": "Sono e respiracao",
+                "Insonia / sono": "Sono e respiracao", "Acne / cravos": "Skincare e dermatologia",
+                "Manchas": "Skincare e dermatologia", "Rugas / flacidez": "Skincare e dermatologia",
+                "Poros": "Skincare e dermatologia", "Cicatrizes / estrias": "Skincare e dermatologia",
+                "Papada": "Estetica facial e corporal", "Olheiras / bolsas": "Estetica facial e corporal",
+                "Celulite": "Estetica facial e corporal", "Queda de cabelo": "Saude capilar",
+                "Clareamento / sensibilidade dental": "Saude bucal", "Postura": "Ortopedia - cervical"}
         for d in ds:
             if d in mapa:
                 return mapa[d]
+        for rx, sub in _SUB_PRODUTO:
+            if rx.search(t):
+                return sub
     return melhor
+
+
+_SUB_PRODUTO = [
+    (re.compile(r"toothbrush|flosser|teeth|tooth|dental|oral|gum|mouthwash|tongue"), "Saude bucal"),
+    (re.compile(r"scalp|hair|lash|brow"), "Saude capilar"),
+    (re.compile(r"foot|feet|toe|insole|orthotic|heel|plantar|nail"), "Pes e podologia"),
+    (re.compile(r"knee"), "Ortopedia - joelho"),
+    (re.compile(r"neck|posture|cervical"), "Ortopedia - cervical"),
+    (re.compile(r"back|lumbar|spine|sciatic"), "Ortopedia - lombar"),
+    (re.compile(r"leg|calf|vein|compression"), "Circulacao e pernas"),
+    (re.compile(r"snor|sleep|mouth tape|nasal|jaw|grind"), "Sono e respiracao"),
+    (re.compile(r"massag|ems|tens|muscle|heating|heat pad|recovery|red light|infrared|stimulat"), "Fisioterapia e reabilitacao"),
+    (re.compile(r"face|facial|eye|chin|jawline|cellulite|body sculpt|lifting|microcurrent|gua sha"), "Estetica facial e corporal"),
+    (re.compile(r"skin|serum|cream|lotion|acne|pimple|pore|wrinkle|spot|collagen|peptide|toner|cleanser|mask|patch|sunscreen|foundation|makeup"), "Skincare e dermatologia"),
+]
 
 
 def idioma(texto):
