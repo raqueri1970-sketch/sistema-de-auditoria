@@ -20,7 +20,7 @@ if /i "%~1"=="radar" (
 )
 
 echo Verificando dependencias...
-python -m pip install --quiet --upgrade playwright openpyxl pillow
+python -m pip install --quiet --upgrade playwright openpyxl pillow certifi
 python -c "import playwright" >nul 2>nul || (echo Falha ao instalar playwright & pause & exit /b)
 python -m playwright install chromium >nul 2>nul
 

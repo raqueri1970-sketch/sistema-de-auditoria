@@ -124,8 +124,10 @@ def ler_rss(xml):
     return itens
 
 
-def ler_shopify(raiz, limite=60):
-    st, js, _ = L.baixar(raiz.rstrip("/") + f"/products.json?limit={limite}", aceitar="application/json")
+def ler_shopify(raiz, limite=60, info=None):
+    st, js, erro = L.baixar(raiz.rstrip("/") + f"/products.json?limit={limite}", aceitar="application/json")
+    if info is not None:
+        info.update({"status": st, "erro": "" if st else erro})
     try:
         prods = json.loads(js).get("products", []) if js else []
     except Exception:
@@ -237,8 +239,9 @@ def executar(ag, log=print, max_itens_fonte=60, forcar=False):
         t0 = time.time()
         try:
             if f["modo"] == "shopify":
-                itens = ler_shopify(f["url"], max_itens_fonte)
-                st = 200 if itens else 0
+                inf = {}
+                itens = ler_shopify(f["url"], max_itens_fonte, inf)
+                st = inf.get("status") or 0
             else:
                 st, txt, _ = L.baixar(f["url"], timeout=25)
                 itens = ler_rss(txt) if f["modo"] == "rss" else ler_html(txt, f["url"]) if txt else []

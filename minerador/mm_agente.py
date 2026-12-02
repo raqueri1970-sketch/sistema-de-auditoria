@@ -172,7 +172,7 @@ def baixar_imagem(url, destino):
     import urllib.request
     try:
         req = urllib.request.Request(url, headers={"User-Agent": L.UA})
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20, context=L.SSL_CTX) as r:
             b = r.read(6_000_000)
         if len(b) < 500:
             return ""
@@ -476,8 +476,9 @@ class Agente:
                 doms[d] = u["link_loja"]
         fila = []
         for d, link in doms.items():
-            r = self.q1("select verificado_em from lojas where dominio=?", d)
-            if r and agora() - (r["verificado_em"] or 0) < 7 * 86400:
+            r = self.q1("select verificado_em, dados from lojas where dominio=?", d)
+            falhou = r is not None and bool((_uj(r["dados"], {}) or {}).get("erro") or not (_uj(r["dados"], {}) or {}).get("status_http"))
+            if r and agora() - (r["verificado_em"] or 0) < (6 * 3600 if falhou else 7 * 86400):
                 continue
             fila.append((d, link))
             if len(fila) >= max_lojas:
