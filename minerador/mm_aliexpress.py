@@ -212,7 +212,8 @@ def buscar_fornecedores(ctx, produto, pasta_tmp, log=print, max_itens=3):
             dist = min((A.hamming(h, r) for r in ref_hashes), default=64) if h else 64
             si = max(0.0, 1 - dist / 32) if h else 0.0
             sim = round(0.6 * si + 0.4 * st, 3) if h else round(0.85 * st, 3)
-            classe = "identico" if (h and dist <= 10) or sim >= 0.8 else "semelhante" if sim >= 0.5 else ""
+            # IDENTICO exige foto equivalente (dHash proximo). So texto -> no maximo SEMELHANTE.
+            classe = "identico" if (h and dist <= 10 and st >= 0.3) else "semelhante" if sim >= 0.5 else ""
             if classe:
                 c.update({"similaridade": sim, "classe": classe, "dist_foto": dist if h else None,
                           "preco": _preco(c["texto"]), "vendidos": _vendidos(c["texto"]), "avaliacao": _nota(c["texto"])})
