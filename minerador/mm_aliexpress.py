@@ -24,6 +24,8 @@ COOKIES = [{"name": "aep_usuc_f", "value": "site=usa&c_tp=USD&region=US&b_locale
 _BLOQUEIO = re.compile(r"slide to verify|captcha|unusual traffic|punish|verify you are human|"
                        r"please slide|security verification", re.I)
 
+_URL_BLOQUEIO = re.compile(r"punish|captcha|_____tmd_____|baxia|/login", re.I)
+
 JS_LER_CARDS = r"""() => {
   const out = [], vistos = new Set();
   for (const a of document.querySelectorAll('a[href*="/item/"]')) {
@@ -92,7 +94,7 @@ def _abrir(page, url):
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     time.sleep(random.uniform(3.5, 6))
     corpo = page.inner_text("body")[:4000]
-    if _BLOQUEIO.search(corpo):
+    if _BLOQUEIO.search(corpo) or _URL_BLOQUEIO.search(page.url or ""):
         return None
     return corpo
 
@@ -116,7 +118,7 @@ def _busca_imagem(page, foto_local):
         inp.first.set_input_files(foto_local, timeout=10000)
         page.wait_for_url(re.compile(r"(imageSearch|image_search|searchByImage|/w/)", re.I), timeout=25000)
         time.sleep(random.uniform(4, 6))
-        return not _BLOQUEIO.search(page.inner_text("body")[:4000])
+        return not (_BLOQUEIO.search(page.inner_text("body")[:4000]) or _URL_BLOQUEIO.search(page.url or ""))
     except Exception:
         return False
 
@@ -125,7 +127,8 @@ def _detalhe(page, it):
     """Abre o item para ler loja, prazo, envio aos EUA, nota e vendidos."""
     corpo = _abrir(page, it["url"])
     if corpo is None:
-        it["detalhe_erro"] = "verificacao de seguranca no item"
+        it["detalhe_erro"] = "verificacao de seguranca na pagina do item (dados da busca mantidos)"
+        it["envia_eua"] = it.get("envia_eua") or "nao confirmado"
         return it
     try:
         txt = page.inner_text("body")[:20000]
@@ -209,10 +212,16 @@ def buscar_fornecedores(ctx, produto, pasta_tmp, log=print, max_itens=3):
                           "preco": _preco(c["texto"]), "vendidos": _vendidos(c["texto"]), "avaliacao": _nota(c["texto"])})
                 avaliados.append(c)
         avaliados.sort(key=lambda c: (c["classe"] != "identico", -c["similaridade"]))
-        escolhidos = []
+        escolhidos, detalhe_ok = [], True
         for c in avaliados[:max_itens + 2]:
-            _detalhe(page, c)
-            time.sleep(random.uniform(2, 4))
+            if detalhe_ok:
+                _detalhe(page, c)
+                if c.get("detalhe_erro"):
+                    detalhe_ok = False   # verificacao de seguranca: nao abre mais itens (nao contorna)
+                time.sleep(random.uniform(2, 4))
+            else:
+                c["envia_eua"] = c.get("envia_eua") or "nao confirmado"
+                c["detalhe_erro"] = "pagina do item nao aberta (verificacao anterior)"
             if c.get("envia_eua") != "nao":
                 escolhidos.append(c)
             if len(escolhidos) >= max_itens:
@@ -220,7 +229,8 @@ def buscar_fornecedores(ctx, produto, pasta_tmp, log=print, max_itens=3):
         if not escolhidos:
             return "nao_localizado", [], f"{len(candidatos)} resultados lidos, nenhum compativel ({'/'.join(metodos)})"
         status = "identico" if any(c["classe"] == "identico" for c in escolhidos) else "semelhante"
-        return status, escolhidos, f"{len(candidatos)} resultados lidos ({'/'.join(dict.fromkeys(metodos))})"
+        obs = " · paginas dos itens pediram verificacao: prazo/loja nao confirmados" if not detalhe_ok else ""
+        return status, escolhidos, f"{len(candidatos)} resultados lidos ({'/'.join(dict.fromkeys(metodos))}){obs}"
     except Exception as e:
         return "erro", [], str(e).splitlines()[0][:200]
     finally:
