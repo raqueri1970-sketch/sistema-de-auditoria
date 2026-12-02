@@ -30,7 +30,7 @@ import re
 import sys
 import time
 from collections import defaultdict, deque
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote, unquote, urlparse, parse_qs
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -407,6 +407,13 @@ def normalizar(o):
         img = s["videos"][0].get("video_preview_image_url") or ""
     elif cards:
         img = cards[0].get("original_image_url") or cards[0].get("video_preview_image_url") or ""
+    video = ""
+    if s.get("videos"):
+        video = s["videos"][0].get("video_hd_url") or s["videos"][0].get("video_sd_url") or ""
+    elif cards:
+        video = next((c.get("video_hd_url") or c.get("video_sd_url") for c in cards
+                      if c.get("video_hd_url") or c.get("video_sd_url")), "") or ""
+    formato = (s.get("display_format") or "").lower() or ("video" if video else "carrossel" if len(cards) > 1 else "imagem")
     return {
         "id": str(o.get("ad_archive_id")),
         "grupo": str(o.get("collation_id") or o.get("ad_archive_id")),
@@ -422,7 +429,14 @@ def normalizar(o):
         "texto": re.sub(r"\s+", " ", texto).strip()[:400],
         "produto": chave_produto(loja, titulo),
         "imagem": img or "",
+        "video": video,
+        "formato": formato,
     }
+
+
+_BLOQUEIO_META = re.compile(r"temporarily blocked|you're temporarily|bloqueado temporariamente|"
+                            r"we limit how often|limitamos a frequ|checkpoint|confirm (?:that )?you'?re human|"
+                            r"log in to continue|entre para continuar|something went wrong|algo deu errado", re.I)
 
 
 class Coletor:
@@ -431,6 +445,7 @@ class Coletor:
     def __init__(self, page):
         self.page = page
         self.buffer = []
+        self.info = {}
         page.on("response", self._resp)
 
     def _resp(self, r):
@@ -452,6 +467,10 @@ class Coletor:
         except Exception:
             pass
         corpo = self.page.inner_text("body")
+        bloqueio = _BLOQUEIO_META.search(corpo)
+        self.info = {"bloqueio": bloqueio.group(0) if bloqueio else None, "parou_natural": False, "rolagens": 0}
+        if bloqueio:
+            return 0, []
         m = re.search(r"~?\s*([\d][\d.,]*\s*(?:mil|k)?)\s+(?:results|resultados)", corpo, re.I)
         total = parse_numero(m.group(1)) if m else 0
         ads = {}
@@ -467,7 +486,9 @@ class Coletor:
                     ads[str(o["ad_archive_id"])] = o
             self.buffer.clear()
             parado = parado + 1 if len(ads) == antes else 0
+            self.info["rolagens"] += 1
             if parado >= 3:
+                self.info["parou_natural"] = True
                 break
         return total, [normalizar(o) for o in ads.values()]
 
@@ -880,13 +901,56 @@ def salvar_painel(linhas, anunciantes, min_anuncios, max_dias, arquivo=None, ao_
         "linhas": [{k: l[k] for k in campos} for l in linhas if l["novos"] > 0],
         "anunciantes": an,
     }
+    if linhas and not arquivo:
+        try:
+            os.makedirs(PASTA_HIST, exist_ok=True)
+            with open(ARQ_ULTIMO_PAINEL, "w", encoding="utf-8") as f:
+                json.dump(dados, f, ensure_ascii=False)
+        except Exception:
+            pass
+    return _escrever_painel(dados, arquivo, ao_vivo, salvar_historico=bool(linhas) and not arquivo)
+
+
+ARQ_ULTIMO_PAINEL = os.path.join(PASTA_HIST, "ultimo_painel_dados.json")
+
+
+def dados_inteligencia():
+    """Dados das areas de inteligencia (DROP ESCALANDO, radares, fornecedores...) ou None."""
+    try:
+        import mm_agente
+        import mm_painel
+        if not os.path.exists(mm_agente.ARQ_DB):
+            return None
+        ag = mm_agente.Agente(log=log)
+        try:
+            return mm_painel.dados(ag, PASTA)
+        finally:
+            ag.db.close()
+    except Exception as e:
+        log(f"(aviso: inteligencia nao entrou no painel: {str(e).splitlines()[0][:160]})")
+        return None
+
+
+def regenerar_painel(min_anuncios=50, max_dias=30):
+    """Refaz o painel com os dados da ultima rodada + a inteligencia atual (sem minerar)."""
+    try:
+        dados = json.load(open(ARQ_ULTIMO_PAINEL, encoding="utf-8"))
+    except Exception:
+        dados = {"gerado_em": "", "versao": None, "min_anuncios": min_anuncios, "max_dias": max_dias,
+                 "n_anunciantes": 0, "n_anuncios": 0, "linhas": [], "anunciantes": []}
+    return _escrever_painel(dados, None, False, salvar_historico=False)
+
+
+def _escrever_painel(dados, arquivo, ao_vivo, salvar_historico):
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
-    modelo = open(ARQ_TEMPLATE, encoding="utf-8").read().replace("__DADOS__", js)
+    intel = dados_inteligencia()
+    ji = json.dumps(intel, ensure_ascii=False).replace("</", "<\\/") if intel else "null"
+    modelo = open(ARQ_TEMPLATE, encoding="utf-8").read().replace("__INTEL__", ji).replace("__DADOS__", js)
     destino = arquivo or ARQ_PAINEL
     with open(destino, "w", encoding="utf-8") as f:
         f.write(modelo.replace("__AO_VIVO__", "true" if ao_vivo else "false")
                 .replace("/*CHAVE*/null/*FIMCHAVE*/", json.dumps(_chave_nuvem() or None)))
-    if not arquivo and linhas:
+    if salvar_historico:
         os.makedirs(PASTA_HIST, exist_ok=True)
         with open(os.path.join(PASTA_HIST, f"painel_{datetime.now():%Y-%m-%d_%H%M}.html"), "w", encoding="utf-8") as f:
             f.write(modelo.replace("__AO_VIVO__", "false"))
@@ -1097,6 +1161,229 @@ def refazer(caminho_json, min_anuncios=40, max_dias=45, xlsx=None, html=None, ti
     return x, h, linhas
 
 
+
+# --------------------------------------------------------------------------
+# AGENTE DE INTELIGENCIA (mm_agente.py) - memoria, scores, radares, fornecedores
+# --------------------------------------------------------------------------
+ARQ_AGENDA = os.path.join(PASTA, "agenda_minerador.json")
+AGENDA_PADRAO = {"coletas": ["07:40", "13:40", "19:40"], "radar_horas": 48, "max_buscas": 30, "max_monitor": 40,
+                 "max_anunciantes": 40, "max_fornecedores": 10, "geral": False, "headless": False}
+
+
+def agenda():
+    try:
+        return {**AGENDA_PADRAO, **json.load(open(ARQ_AGENDA, encoding="utf-8"))}
+    except Exception:
+        if not os.path.exists(ARQ_AGENDA):
+            with open(ARQ_AGENDA, "w", encoding="utf-8") as f:
+                json.dump(AGENDA_PADRAO, f, ensure_ascii=False, indent=2)
+        return dict(AGENDA_PADRAO)
+
+
+def agente_abrir():
+    """Abre a memoria do agente. Se algo falhar, o minerador continua como antes (sem inteligencia)."""
+    try:
+        import mm_agente
+        return mm_agente.Agente(log=log)
+    except Exception as e:
+        log(f"(aviso: agente de inteligencia indisponivel: {e})")
+        return None
+
+
+def agente_seguro(ag, metodo, *a, **kw):
+    if not ag:
+        return None
+    try:
+        return getattr(ag, metodo)(*a, **kw)
+    except Exception as e:
+        log(f"(aviso: agente.{metodo} falhou: {str(e).splitlines()[0][:160]})")
+        try:
+            ag.evento("erro", metodo, str(e))
+        except Exception:
+            pass
+        return None
+
+
+def fases_inteligencia(ag, ctx, col, args):
+    """Depois da coleta (navegador ainda aberto): processa, analisa lojas, criativos, fornecedores e audita."""
+    status(fase="Fase 3 - Inteligencia (agente)", atual="Agrupando produtos, analisando lojas e pontuando...")
+    log("FASE 3 - agente: produtos, lojas, Dropshipping Score e Scale Score")
+    agente_seguro(ag, "processar", None, True, getattr(args, "max_lojas", 60))
+    n = agente_seguro(ag, "preparar_criativos", 25, 20)
+    log(f"  Criativos com foto e assinatura visual (dHash): {n or 0}")
+    agente_seguro(ag, "_agrupar_produtos")
+    agente_seguro(ag, "pontuar")
+    # ---- fornecedores no AliExpress (complementar: nao encontrar NAO rebaixa a oportunidade)
+    nf = getattr(args, "max_fornecedores", 10)
+    if nf:
+        status(fase="Fase 4 - Fornecedores (AliExpress)", atual="Pesquisando fornecedores dos produtos com sinais fortes...")
+        try:
+            import mm_aliexpress as AX
+            pend = ag.pendentes_fornecedor(nf) or []
+            log(f"FASE 4 - AliExpress: {len(pend)} produtos para pesquisar")
+            tmp = os.path.join(PASTA, "fotos_meta", "aliexpress")
+            for i, prod in enumerate(pend, 1):
+                status(atual=f"AliExpress ({i}/{len(pend)}): {prod['nome'][:60]}")
+                st, itens, det = AX.buscar_fornecedores(ctx, prod, tmp, log=log)
+                log(f"  {prod['nome'][:50]}: {st} - {det}")
+                if st in ("bloqueado", "erro"):
+                    ag.evento("bloqueio" if st == "bloqueado" else "erro", "aliexpress", f"{prod['nome']}: {det}")
+                    if st == "bloqueado":
+                        log("  AliExpress pediu verificacao: pesquisa de fornecedores pausada ate a proxima coleta.")
+                        break
+                    continue
+                ag.salvar_fornecedores(prod["produto_id"], st, itens, det)
+                pausa(8, 15)
+            agente_seguro(ag, "pontuar")
+        except Exception as e:
+            log(f"(aviso: pesquisa no AliExpress falhou: {str(e).splitlines()[0][:160]})")
+    # ---- auditoria: amostra dos 10 primeiros conferida direto na Biblioteca da Meta
+    status(fase="Fase 5 - Auditoria", atual="Conferindo os 10 primeiros resultados na Biblioteca da Meta...")
+    log("FASE 5 - auditoria: amostra de 10 resultados conferida na Biblioteca da Meta")
+    ok_n = 0
+    amostra = agente_seguro(ag, "amostra_auditoria", 10) or []
+    for u in amostra:
+        if not u.get("ad_id"):
+            continue
+        try:
+            _, ads = col.abrir(f"https://www.facebook.com/ads/library/?id={u['ad_id']}", rolagens=0)
+            alvo = next((a for a in ads if a["id"] == str(u["ad_id"])), None)
+            ok = bool(alvo) and alvo["page_id"] == u["page_id"] and alvo["ativo"]
+            det = (f"anuncio {u['ad_id']} conferido: anunciante '{alvo['anunciante']}', ativo={alvo['ativo']}, "
+                   f"loja {alvo['dominio'] or '-'}" if alvo else
+                   f"anuncio {u['ad_id']} nao apareceu na pagina (bloqueio={col.info.get('bloqueio')})")
+            ok_n += 1 if ok else 0
+            ag.registrar_auditoria("meta-amostra", f"{u['anunciante']} | {u['nome'][:60]}", ok, det)
+        except Exception as e:
+            ag.registrar_auditoria("meta-amostra", u["anunciante"], False, f"erro ao conferir: {e}")
+        pausa(6, 12)
+    # links: lojas e fornecedores
+    try:
+        import mm_loja as ML
+        for r in ag.q("select distinct link_loja from unidades where id in (select id from unidades where segmento_ok=1 "
+                      "and link_loja!='' order by coalesce(ss,0)+coalesce(ds,0) desc limit 10)"):
+            st, _, _ = ML.baixar(r["link_loja"], timeout=20, max_bytes=50000)
+            ag.registrar_auditoria("link-loja", r["link_loja"], 200 <= st < 400, f"HTTP {st}")
+        for r in ag.q("select distinct url from fornecedores where ts > ?", time.time() - 6 * 3600):
+            st, _, _ = ML.baixar(r["url"], timeout=20, max_bytes=50000)
+            ag.registrar_auditoria("link-aliexpress", r["url"], 200 <= st < 400, f"HTTP {st}")
+    except Exception as e:
+        log(f"(aviso: validacao de links falhou: {e})")
+    agente_seguro(ag, "auditar")
+    st = agente_seguro(ag, "finalizar_coleta", {"amostra_meta_ok": ok_n, "amostra_meta_total": len(amostra)})
+    log(f"Agente: coleta {st or '?'} | amostra conferida na Meta: {ok_n}/{len(amostra)}")
+
+
+def importar_historico(ag=None):
+    """Importa uma unica vez as rodadas reais ja mineradas neste PC (JSON brutos + planilhas)."""
+    import glob
+    import mm_agente as A
+    ag = ag or A.Agente(log=log)
+    arquivos = []
+    for j in glob.glob(os.path.join(PASTA, "*.json")):
+        try:
+            with open(j, encoding="utf-8") as f:
+                ini = f.read(200)
+        except Exception:
+            continue
+        if ini.lstrip().startswith('{"anunciantes"'):
+            arquivos.append((os.path.getmtime(j), "json", j))
+    for x in glob.glob(os.path.join(PASTA_HIST, "meta_ads_*.xlsx")):
+        ts = A._ts_de_nome(os.path.basename(x), os.path.getmtime(x))
+        if any(abs(ts - t0) < 20 * 60 for t0, k, _ in arquivos if k == "json"):
+            continue
+        arquivos.append((ts, "xlsx", x))
+    arquivos.sort()
+    n = 0
+    for ts, k, p in arquivos:
+        try:
+            cid = A.importar_json(ag, p, ts) if k == "json" else A.importar_xlsx(ag, p, ts)
+        except Exception as e:
+            log(f"  {os.path.basename(p)}: nao importado ({e})")
+            continue
+        if cid:
+            ag.processar(cid, analisar_lojas=False)
+            n += 1
+            log(f"  historico importado: {os.path.basename(p)}")
+    log(f"Historico: {n} rodadas importadas (repetidas/refeitas sao ignoradas)")
+    ag.pontuar()
+    return n
+
+
+def rodar_agente(a):
+    """Coleta inteligente: o agente escolhe as buscas (aprendizado + exploracao) e os anunciantes a monitorar."""
+    import mm_agente as A
+    ag = A.Agente(log=log)
+    if not ag.cfg("historico_importado"):
+        log("Primeira execucao do agente: importando o historico real ja minerado neste PC...")
+        importar_historico(ag)
+        ag.set_cfg("historico_importado", time.time())
+    try:
+        manuais = carregar_dores()
+    except Exception:
+        manuais = []
+    ag.semear_keywords(manuais)
+    try:
+        import mm_radar
+        if a.radar or time.time() - (ag.cfg("radar_ultimo", 0) or 0) >= agenda()["radar_horas"] * 3600 - 3600:
+            mm_radar.executar(ag, log=log, forcar=True)
+    except Exception as e:
+        log(f"(aviso: radar de novidades falhou: {e})")
+    plano = ag.planejar(n_buscas=3 if a.teste else a.max_buscas, n_monitor=3 if a.teste else a.max_monitor)
+    log(f"Plano do agente: {plano['resumo']}")
+    itens = plano["itens"]
+    if a.geral:
+        itens = [("*", "US", "Geral (sem palavra-chave)")] + itens
+    a.monitor = plano["monitor"]
+    a.agente = True
+    ag.db.close()
+    return rodar(itens, a)
+
+
+def robo(a):
+    """Robo autonomo: 3 coletas por dia (agenda_minerador.json) + radar a cada 48 h. Cada coleta roda em um
+    processo separado (se uma falhar, a proxima acontece normalmente)."""
+    import subprocess
+    log("ROBO AUTONOMO ligado. Coletas: " + ", ".join(agenda()["coletas"]) + " | Radar: a cada "
+        f"{agenda()['radar_horas']} h. Feche esta janela para parar.")
+    feitos = set()
+    while True:
+        ag_ = agenda()
+        agora_ = datetime.now()
+        for h in ag_["coletas"]:
+            hh, mm = map(int, h.split(":"))
+            alvo = agora_.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            chave = alvo.strftime("%Y-%m-%d %H:%M")
+            if alvo <= agora_ < alvo + timedelta(minutes=50) and chave not in feitos:
+                feitos.add(chave)
+                cmd = [sys.executable, os.path.abspath(__file__), "--agente", "--sem-painel",
+                       "--max-buscas", str(ag_["max_buscas"]), "--max-monitor", str(ag_["max_monitor"]),
+                       "--max-anunciantes", str(ag_["max_anunciantes"]), "--max-fornecedores", str(ag_["max_fornecedores"])]
+                if ag_.get("geral"):
+                    cmd.append("--geral")
+                if ag_.get("headless"):
+                    cmd.append("--headless")
+                log(f"Iniciando coleta agendada das {h}...")
+                r = subprocess.run(cmd, cwd=PASTA)
+                log(f"Coleta das {h} terminou (codigo {r.returncode}).")
+        time.sleep(60)
+
+
+def agendar_windows(remover=False):
+    """Cria (ou remove) as tarefas do Agendador do Windows: 3 coletas por dia pelo arquivo .bat."""
+    import subprocess
+    bat = os.path.join(PASTA, "MINERADOR_META_RODAR.bat")
+    for i in range(1, 4):
+        subprocess.run(["schtasks", "/delete", "/tn", f"MineradorDropEscalando_{i}", "/f"], capture_output=True)
+    if remover:
+        log("Tarefas agendadas removidas.")
+        return
+    for i, h in enumerate(agenda()["coletas"][:3], 1):
+        r = subprocess.run(["schtasks", "/create", "/tn", f"MineradorDropEscalando_{i}", "/sc", "daily", "/st", h,
+                            "/tr", f'"{bat}" auto', "/f"], capture_output=True, text=True)
+        log(f"Tarefa {i} ({h}): {'ok' if r.returncode == 0 else r.stderr.strip() or r.stdout.strip()}")
+    log("O radar de novidades roda dentro da coleta quando completar 48 h. Para mudar horarios: agenda_minerador.json")
+
 # --------------------------------------------------------------------------
 # Fluxos
 # --------------------------------------------------------------------------
@@ -1154,6 +1441,7 @@ def _rodar(itens, args):
     limite = 12 if teste else args.max_anunciantes
     por_kw = 6
     candidatos, resumo_kw, anunciantes = {}, {}, {}
+    bloqueios = 0
 
     STATUS.clear()
     _LOG.clear()
@@ -1161,6 +1449,11 @@ def _rodar(itens, args):
            fase="Fase 1 de 2 - Descoberta (buscando anunciantes)", atual="Abrindo o navegador...",
            etapa=0, total_etapas=len(itens) + limite, buscas_feitas=0, buscas_total=len(itens),
            anunciantes_feitos=0, anunciantes_total=0, top=[], min_anuncios=min_anuncios, max_dias=max_dias)
+    ag = agente_abrir()
+    if ag:
+        ag.iniciar_coleta("agente" if getattr(args, "agente", False) else
+                          ("dores" if args.dores else "palavra-chave"),
+                          {"buscas": len(itens), "monitor": len(getattr(args, "monitor", []) or [])})
     if not os.path.exists(ARQ_PAINEL):
         salvar_painel([], {}, min_anuncios, max_dias)
     if not args.headless and not getattr(args, "sem_painel", False):
@@ -1184,6 +1477,16 @@ def _rodar(itens, args):
                 total, ads = col.abrir(url_busca(kw, pais), rolagens=args.rolagens)
             except Exception as e:
                 log(f"  ERRO: {str(e).splitlines()[0]}")
+                agente_seguro(ag, "registrar_busca", kw, pais, 0, 0, 0, 0, erro=str(e).splitlines()[0])
+                continue
+            if col.info.get("bloqueio"):
+                bloqueios += 1
+                log(f"  BLOQUEIO/verificacao da Meta: '{col.info['bloqueio']}' - busca nao contabilizada")
+                agente_seguro(ag, "registrar_busca", kw, pais, 0, 0, 0, 0, erro="bloqueio: " + col.info["bloqueio"], completa=0)
+                if bloqueios >= 2:
+                    log("  Meta pediu verificacao 2 vezes: interrompendo as buscas desta coleta (sem contornar).")
+                    break
+                pausa(60, 120)
                 continue
             resumo_kw[(kw, pais, dor)] = total
             por_pag = defaultdict(list)
@@ -1198,6 +1501,7 @@ def _rodar(itens, args):
                     candidatos[pid] = {"nome": l[0]["anunciante"], "keyword": kw, "pais": pais, "dor": dor, "nota": nota}
             log(f"  {total or '?'} anuncios na Meta | {len(ads)} lidos | {len(por_pag)} anunciantes | "
                 f"{len(escolhidos)} candidatos")
+            agente_seguro(ag, "registrar_busca", kw, pais, total, len(ads), len(por_pag), len(escolhidos))
             status(etapa=i, buscas_feitas=i, atual=f"Pausa humana antes da proxima busca ({len(candidatos)} candidatos ate agora)")
             if i < len(itens):
                 pausa(*((6, 12) if teste else (25, 50)))
@@ -1205,6 +1509,13 @@ def _rodar(itens, args):
         # ---- 2) CONTAGEM REAL POR ANUNCIANTE ----
         # os anunciantes com MAIS anuncios novos na amostra vao primeiro
         lista = sorted(candidatos.items(), key=lambda x: x[1]["nota"], reverse=True)[:limite]
+        # MONITORAMENTO: anunciantes ja identificados pelo agente sao relidos para medir o crescimento real
+        ja = {pid for pid, _ in lista}
+        mon = [(pid, {"nome": nome, "keyword": "(monitoramento)", "pais": pais_m, "dor": dor_m, "nota": (0, 0)})
+               for pid, nome, pais_m, dor_m in (getattr(args, "monitor", None) or []) if pid not in ja]
+        if mon:
+            log(f"Monitoramento: {len(mon)} anunciantes ja conhecidos serao relidos")
+        lista = mon + lista
         log(f"FASE 2 - contando todos os anuncios de {len(lista)} anunciantes")
         status(fase="Fase 2 de 2 - Contagem real por anunciante", total_etapas=len(itens) + len(lista),
                anunciantes_total=len(lista), etapa=len(itens))
@@ -1217,6 +1528,18 @@ def _rodar(itens, args):
                 log(f"  ERRO: {str(e).splitlines()[0]}")
                 continue
             ads = [a for a in ads if a["page_id"] == pid]
+            if col.info.get("bloqueio"):
+                log(f"  BLOQUEIO/verificacao da Meta: leitura descartada (nao significa anuncios desativados)")
+                agente_seguro(ag, "registrar_leitura", pid, c["nome"], c["pais"], total, [], col.info,
+                              keyword=c.get("keyword", ""), dor=c.get("dor", ""))
+                bloqueios += 1
+                if bloqueios >= 3:
+                    log("  Varias verificacoes da Meta: encerrando a leitura de anunciantes desta coleta.")
+                    break
+                pausa(60, 120)
+                continue
+            agente_seguro(ag, "registrar_leitura", pid, c["nome"], c["pais"], total, ads, col.info,
+                          keyword=c.get("keyword", ""), dor=c.get("dor", ""))
             anunciantes[pid] = {**{k: v for k, v in c.items() if k != "nota"}, "total": total, "ads": ads}
             n_novos = contar(novos_de(ads, max_dias))
             log(f"  {total or contar(ads)} anuncios ativos | lidos {len(ads)} | {n_novos} novos (<= {max_dias}d)")
@@ -1230,11 +1553,15 @@ def _rodar(itens, args):
                    atual="Pausa humana antes do proximo anunciante")
             if j < len(lista):
                 pausa(*((4, 8) if teste else (20, 45)))
+        if ag:
+            fases_inteligencia(ag, ctx, col, args)
         ctx.close()
 
     if not anunciantes:
         log("Nenhum anunciante lido. Rode a opcao [4] CONFIGURAR e faca login no Facebook, depois tente de novo.")
         status(rodando=False, erro="nenhum anunciante lido", fase="Sem resultados")
+        if ag:
+            agente_seguro(ag, "finalizar_coleta", {"erro": "nenhum anunciante lido"}, "falhou")
         return None
     linhas = analisar(anunciantes, max_dias)
     if args.json:
@@ -1292,7 +1619,37 @@ def main():
     ap.add_argument("--refazer", help="refaz planilha e painel a partir de um arquivo .json salvo")
     ap.add_argument("--sem-painel", action="store_true", help="nao abre o painel no navegador ao iniciar")
     ap.add_argument("--tipo-nuvem", help="com --refazer: envia ao app do celular com este tipo (palavra-chave/dores)")
+    ap.add_argument("--agente", action="store_true", help="coleta INTELIGENTE: o agente escolhe buscas e monitora anunciantes")
+    ap.add_argument("--radar", action="store_true", help="roda o Radar de Novidades agora (sem esperar 48 h)")
+    ap.add_argument("--so-radar", action="store_true", help="roda so o Radar de Novidades e atualiza o painel")
+    ap.add_argument("--robo", action="store_true", help="robo autonomo: 3 coletas/dia + radar 48 h (fica aberto)")
+    ap.add_argument("--agendar", action="store_true", help="cria as tarefas no Agendador do Windows (3 coletas/dia)")
+    ap.add_argument("--desagendar", action="store_true", help="remove as tarefas do Agendador do Windows")
+    ap.add_argument("--importar-historico", action="store_true", help="importa as rodadas ja mineradas para a memoria")
+    ap.add_argument("--painel-intel", action="store_true", help="regenera o painel com a inteligencia atual")
+    ap.add_argument("--max-buscas", type=int, default=30)
+    ap.add_argument("--max-monitor", type=int, default=40)
+    ap.add_argument("--max-fornecedores", type=int, default=10)
+    ap.add_argument("--max-lojas", type=int, default=60)
     a = ap.parse_args()
+    a.monitor = []
+
+    if a.robo:
+        return robo(a)
+    if a.agendar or a.desagendar:
+        return agendar_windows(remover=a.desagendar)
+    if a.importar_historico:
+        importar_historico()
+        return regenerar_painel(a.min_anuncios, a.max_dias)
+    if a.so_radar:
+        import mm_agente
+        import mm_radar
+        mm_radar.executar(mm_agente.Agente(log=log), log=log, forcar=True)
+        return regenerar_painel(a.min_anuncios, a.max_dias)
+    if a.painel_intel:
+        return regenerar_painel(a.min_anuncios, a.max_dias)
+    if a.agente:
+        return rodar_agente(a)
 
     if a.refazer:
         x, h, _ = refazer(a.refazer, a.min_anuncios, a.max_dias, tipo=a.tipo_nuvem)

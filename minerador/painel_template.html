@@ -215,6 +215,71 @@ th[data-act]:hover{color:var(--txt)}
 @media (max-width:700px){.b-form{grid-template-columns:1fr 1fr}.b-form #bAdd,.b-form #bTxt{grid-column:1/-1}.b-grupos{grid-template-columns:1fr}}
 footer{color:var(--sub);font-size:12px;text-align:center;margin-top:24px}
 a{color:var(--pri)}
+/* ===== INTELIGENCIA: DROP ESCALANDO ===== */
+.it-sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.it-topo{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.it-topo h2{margin:0;font-size:17px;flex:1;min-width:220px}
+.it-topo small{color:var(--sub)}
+.it-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px 18px}
+.it-res div{background:var(--chip);border-radius:8px;padding:8px 10px}
+.it-res b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.it-res span{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.03em}
+.it-abas{display:flex;gap:6px;overflow-x:auto;padding:10px 18px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.it-abas button{flex:none;background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.it-abas button.on{background:var(--pri2);border-color:var(--pri2);color:#fff}
+.it-abas button i{font-style:normal;opacity:.75;margin-left:5px}
+.it-corpo{padding:14px 18px 18px}
+.it-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:end}
+.it-filtros label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--sub)}
+.it-filtros select,.it-filtros input{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;min-width:0;max-width:190px}
+.it-filtros input[type=number]{width:80px}
+.it-prior{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:6px}
+.it-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ic{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:border-color .12s,transform .12s}
+.ic:hover{border-color:#35475d;transform:translateY(-2px)}
+.ic .im{height:160px;background:var(--chip) center/cover no-repeat;position:relative}
+.ic .im .cl{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap}
+.bd{display:inline-block;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;background:#1d2a3d;color:#8cbbe6}
+.bd.x{background:#3a1d0d;color:#ffb36b}.bd.e{background:var(--okbg);color:var(--ok)}.bd.r{background:#2c1b44;color:#c9a6ff}
+.bd.d{background:var(--warnbg);color:var(--warn)}.bd.s{background:#3a1414;color:#ff8f8f}.bd.h{background:var(--chip);color:var(--sub)}
+.ic .cp{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ic h3{margin:0;font-size:13.5px;line-height:1.3}
+.ic .an{color:var(--sub);font-size:12px}
+.mt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mt div{background:var(--chip);border-radius:6px;padding:5px;text-align:center}
+.mt b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.mt span{font-size:10px;color:var(--sub)}
+.cr{display:flex;gap:4px;flex-wrap:wrap}
+.cr span{font-size:11px;border-radius:5px;padding:2px 6px;background:var(--chip);color:var(--sub);font-variant-numeric:tabular-nums}
+.cr span.up{color:var(--ok)}.cr span.dn{color:#ff8f8f}.cr span.pv{font-style:italic}
+.sc{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:11.5px}
+.sc .tr{height:7px;background:var(--chip);border-radius:4px;overflow:hidden}
+.sc .tr i{display:block;height:100%;border-radius:4px}
+.sc .tr i.ds{background:#c9a6ff}.sc .tr i.ss{background:var(--ok)}
+.spark{width:100%;height:38px}
+.it-vazio{padding:26px;text-align:center;color:var(--sub);background:var(--bg);border:1px dashed var(--line);border-radius:10px}
+.it-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.it-tab th,.it-tab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.it-tab th{color:var(--sub);font-size:11px;text-transform:uppercase;position:sticky;top:0;background:var(--card)}
+.it-tab td.n{text-align:right;font-variant-numeric:tabular-nums}
+.it-rol{overflow:auto;max-height:620px}
+.ri{display:grid;grid-template-columns:72px 1fr;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.ri .im{width:72px;height:72px;border-radius:6px;background:var(--chip) center/cover no-repeat}
+.ri b{font-size:13px}.ri small{color:var(--sub);font-size:11.5px;display:block}
+.kw{display:inline-block;background:var(--chip);border-radius:12px;padding:1px 8px;margin:2px 3px 0 0;font-size:11px}
+.fn{display:grid;grid-template-columns:90px 1fr;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.fn .im{width:90px;height:90px;border-radius:6px;background:var(--chip) center/cover no-repeat}
+.crt{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px}
+.crt .im{height:150px;background:var(--chip) center/cover no-repeat}
+.crt div.t{padding:7px 9px;display:flex;flex-direction:column;gap:3px}
+.ok1{color:var(--ok)}.ok0{color:#ff8f8f}
+#itFundo .ficha{max-width:980px}
+.fx-sec{padding:4px 18px 14px}
+.fx-sec h3{font-size:12.5px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 8px}
+.ev{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5}
+.big-spark{width:100%;height:150px;background:var(--bg);border-radius:8px}
+.it-nota{font-size:12px;color:var(--sub);margin:6px 0 12px;line-height:1.45}
+@media (max-width:700px){.it-corpo,.it-topo,.it-res,.it-abas{padding-left:12px;padding-right:12px}.it-grid,.it-prior{grid-template-columns:1fr}.mt{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -246,6 +311,14 @@ a{color:var(--pri)}
       <div><h3>Melhores anunciantes até agora</h3><div style="overflow:auto;max-height:300px"><table id="lvTop"></table></div></div>
     </div>
   </section>
+
+  <section class="it-sec" id="intel" style="display:none">
+    <div class="it-topo"><h2>Inteligência — DROP ESCALANDO</h2><small id="itSub"></small></div>
+    <div class="it-res" id="itRes"></div>
+    <div class="it-abas" id="itAbas" role="tablist"></div>
+    <div class="it-corpo" id="itCorpo"></div>
+  </section>
+  <div class="ficha-fundo" id="itFundo" role="dialog" aria-modal="true"><div class="ficha" id="itFicha"></div></div>
 
   <section class="kpis" id="kpis"></section>
 
@@ -823,5 +896,270 @@ function puxarStatus() {
 }
 /*BOOT*/ montar(); if (AO_VIVO) { puxarStatus(); setInterval(puxarStatus, 3000); } /*FIMBOOT*/
 </script>
+<script>
+(() => {
+const I = __INTEL__;
+if (!I) return;
+const $i = id => document.getElementById(id);
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = n => (n ?? null) === null ? '–' : Number(n).toLocaleString('pt-BR');
+const bgi = u => u ? `style="background-image:url('${E(u)}')"` : '';
+const lk = (u, t) => u ? `<a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>` : '';
+const U = Object.fromEntries(I.unidades.map(u => [u.id, u]));
+const CL = {
+  'DROP EXPLODINDO': ['x', '🔥 DROP EXPLODINDO'], 'DROP ESCALANDO': ['e', '🚀 DROP ESCALANDO'], 'DROP ESTAVEL': ['h', 'DROP ESTÁVEL'],
+  'DROP DESACELERANDO': ['d', 'DROP DESACELERANDO'], 'SINAIS DE SATURACAO': ['s', 'SINAIS DE SATURAÇÃO'],
+  'HISTORICO INSUFICIENTE': ['h', 'HISTÓRICO INSUFICIENTE'], 'RADAR DE EXPLOSAO': ['r', '📡 RADAR DE EXPLOSÃO'],
+  'DESACELERANDO': ['d', 'DESACELERANDO'], 'EM OBSERVACAO': ['h', 'EM OBSERVAÇÃO'],
+  'ESCALANDO - DROPSHIPPING NAO CONFIRMADO': ['e', 'ESCALANDO · drop não confirmado'], 'MARCA FAMOSA (INSPIRACAO)': ['h', 'MARCA FAMOSA (inspiração)']};
+const badge = c => { const [k, t] = CL[c] || ['h', c || '—']; return `<span class="bd ${k}">${E(t)}</span>`; };
+const isDrop = u => /^DROP (EXPLODINDO|ESCALANDO)/.test(u.classificacao);
+const ABAS = [
+  ['drop', 'DROP ESCALANDO', () => I.unidades.filter(isDrop)],
+  ['radar', 'RADAR DE EXPLOSÃO', () => I.unidades.filter(u => u.classificacao === 'RADAR DE EXPLOSAO')],
+  ['novidades', 'RADAR DE NOVIDADES', () => I.radar],
+  ['concorrencia', 'RADAR DE CONCORRÊNCIA', () => I.concorrencia],
+  ['desacel', 'PRODUTOS DESACELERANDO', () => I.unidades.filter(u => /DESACELERANDO/.test(u.classificacao))],
+  ['saturacao', 'SINAIS DE SATURAÇÃO', () => I.unidades.filter(u => u.classificacao === 'SINAIS DE SATURACAO')],
+  ['keywords', 'PALAVRAS-CHAVE', () => I.keywords],
+  ['historico', 'HISTÓRICO DE MINERAÇÕES', () => I.coletas],
+  ['fornecedores', 'FORNECEDORES ALIEXPRESS', () => I.unidades.filter(u => u.forn_status)],
+  ['criativos', 'INTELIGÊNCIA DE CRIATIVOS', () => I.unidades.filter(u => u.criativos.length)],
+  ['auditoria', 'AUDITORIA E CONFIABILIDADE', () => I.auditoria],
+  ['todos', 'TODOS OS PRODUTOS', () => I.unidades],
+];
+let ABA = 'drop';
+const F = {sub: '', tec: '', anun: '', cl: '', forn: '', dsMin: '', ssMin: '', atMin: ''};
+
+function resumo() {
+  const r = I.resumo, cnt = k => I.unidades.filter(u => u.classificacao === k).length;
+  $i('itSub').textContent = `Atualizado ${I.gerado_em} · radar: ${r.radar_ultimo || 'ainda não rodou'} · clique em qualquer produto para ver a ficha completa`;
+  $i('itRes').innerHTML = [
+    [I.unidades.filter(isDrop).length, 'Drop escalando/explodindo'], [cnt('RADAR DE EXPLOSAO'), 'Radar de explosão'],
+    [cnt('ESCALANDO - DROPSHIPPING NAO CONFIRMADO'), 'Escalando (drop não confirmado)'],
+    [I.unidades.filter(u => /DESACELERANDO|SATURACAO/.test(u.classificacao)).length, 'Desacelerando / saturação'],
+    [r.produtos, 'Produtos em memória'], [r.anuncios, 'Anúncios registrados'], [r.coletas, 'Coletas'],
+    [`${N(r.completas_ult)}/${N(r.leituras_ult)}`, 'Leituras completas (última)'], [r.keywords, 'Palavras-chave'], [r.fornecedores, 'Fornecedores achados'],
+  ].map(([v, t]) => `<div><b>${typeof v === 'number' ? N(v) : E(v)}</b><span>${t}</span></div>`).join('');
+  $i('itAbas').innerHTML = ABAS.map(([k, t, f]) => `<button role="tab" data-it="${k}" class="${k === ABA ? 'on' : ''}">${t}<i>${N(f().length)}</i></button>`).join('');
+}
+
+function spark(serie, alto = 38, grande = false) {
+  if (!serie || !serie.length) return '<div class="it-nota">Sem histórico.</div>';
+  const w = grande ? 900 : 280, h = alto, xs = serie.map(s => s[0]), ys = serie.map(s => s[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y1 = Math.max(...ys, 1);
+  const px = x => serie.length === 1 ? w / 2 : 6 + (w - 12) * (x - x0) / Math.max(x1 - x0, 1), py = y => h - 6 - (h - 14) * y / y1;
+  const comp = serie.filter(s => s[2]);
+  const pts = comp.map(s => `${px(s[0]).toFixed(1)},${py(s[1]).toFixed(1)}`).join(' ');
+  const dots = serie.map(s => `<circle cx="${px(s[0]).toFixed(1)}" cy="${py(s[1]).toFixed(1)}" r="${grande ? 4 : 2.5}" fill="${s[2] ? 'var(--ok)' : 'none'}" stroke="var(--ok)"><title>${new Date(s[0] * 1000).toLocaleString('pt-BR')}: ${s[1]} anúncios ativos${s[2] ? '' : ' (leitura incompleta - fora das comparações)'}</title></circle>`).join('');
+  const lbl = grande ? serie.map(s => `<text x="${px(s[0]).toFixed(1)}" y="${(py(s[1]) - 8).toFixed(1)}" font-size="11" fill="var(--sub)" text-anchor="middle">${s[1]}</text>`).join('') : '';
+  return `<svg class="${grande ? 'big-spark' : 'spark'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${pts ? `<polyline points="${pts}" fill="none" stroke="var(--ok)" stroke-width="${grande ? 2.5 : 1.8}"/>` : ''}${dots}${lbl}</svg>`;
+}
+
+function cresc(u, curto = true) {
+  const J = u.janelas || {}, S = u.iniciados || {};
+  return ['24h', '3d', '7d', '14d', '30d'].map(k => {
+    const j = J[k];
+    if (j) return `<span class="${j.abs > 0 ? 'up' : j.abs < 0 ? 'dn' : ''}" title="medido: ${j.de} → ${j.para} em ${j.horas}h">${k}: ${j.abs > 0 ? '+' : ''}${j.abs}${j.pct !== null ? ` (${j.pct}%)` : ''}</span>`;
+    if (S[k] !== undefined && S[k] !== null) return `<span class="pv" title="anúncios ATIVOS que começaram neste período (pelas datas de início; sem histórico comparável)">${k}: ${S[k]} novos*</span>`;
+    return curto ? '' : `<span>${k}: –</span>`;
+  }).join('');
+}
+
+function barra(rot, v, cob, cls) {
+  return `<span>${rot}</span><span class="tr"><i class="${cls}" style="width:${v ?? 0}%"></i></span><b title="cobertura das evidências: ${Math.round((cob || 0) * 100)}%">${v ?? '–'}<small style="color:var(--sub);font-weight:400"> · cob ${Math.round((cob || 0) * 100)}%</small></b>`;
+}
+
+function card(u) {
+  return `<article class="ic" data-un="${E(u.id)}" tabindex="0">
+    <div class="im" ${bgi(u.foto)}><div class="cl">${badge(u.classificacao)}<span class="bd h">confiança ${E(u.confianca || '–')}</span></div></div>
+    <div class="cp"><h3>${E(u.nome)}</h3>
+      <div class="an">${E(u.anunciante)} · ${E(u.dominio || 'sem site')}${u.plataforma ? ' · ' + E(u.plataforma) : ''}</div>
+      <div class="an">${E(u.subnicho || 'subnicho não identificado')}${u.tecnologia ? ' · ' + E(u.tecnologia) : ''}</div>
+      <div class="mt"><div><b>${N(u.ativos)}</b><span>ativos</span></div><div><b>${N(u.novos ?? u.iniciados['7d'])}</b><span>${u.novos !== null && u.novos !== undefined ? 'novos' : 'novos 7d*'}</span></div>
+        <div><b>${N(u.desativados)}</b><span>desativados</span></div><div><b>${N(u.n_lojas)}</b><span>lojas</span></div></div>
+      <div class="cr">${cresc(u)}</div>
+      ${spark(u.serie)}
+      <div class="sc">${barra('Drop', u.ds, u.ds_cob, 'ds')}${barra('Scale', u.ss, u.ss_cob, 'ss')}</div>
+      <div class="an">Fornecedor: ${u.forn_status ? E({identico: 'idêntico encontrado', semelhante: 'semelhante encontrado', nao_localizado: 'não localizado'}[u.forn_status] || u.forn_status) : 'ainda não pesquisado'}${u.ss_prov ? ' · <i>* sem histórico comparável</i>' : ''}</div>
+    </div></article>`;
+}
+
+function filtrosProd(ls) {
+  const uniq = a => [...new Set(a.filter(Boolean))].sort();
+  const subs = uniq(ls.map(u => u.subnicho)), tecs = uniq(ls.flatMap(u => (u.tecnologia || '').split(', '))), cls = uniq(ls.map(u => u.classificacao));
+  const op = (a, v) => '<option value="">Todos</option>' + a.map(x => `<option ${x === v ? 'selected' : ''}>${E(x)}</option>`).join('');
+  return `<div class="it-filtros">
+    <label>Subnicho<select data-f="sub">${op(subs, F.sub)}</select></label>
+    <label>Tecnologia<select data-f="tec">${op(tecs, F.tec)}</select></label>
+    <label>Classificação<select data-f="cl">${op(cls, F.cl)}</select></label>
+    <label>Fornecedor<select data-f="forn"><option value="">Todos</option>${['identico', 'semelhante', 'nao_localizado', 'nao_pesquisado'].map(x => `<option ${x === F.forn ? 'selected' : ''} value="${x}">${{identico: 'Idêntico', semelhante: 'Semelhante', nao_localizado: 'Não localizado', nao_pesquisado: 'Não pesquisado'}[x]}</option>`).join('')}</select></label>
+    <label>Anunciante<input data-f="anun" value="${E(F.anun)}" placeholder="nome ou loja"></label>
+    <label>Drop ≥<input type="number" data-f="dsMin" value="${E(F.dsMin)}" min="0" max="100"></label>
+    <label>Scale ≥<input type="number" data-f="ssMin" value="${E(F.ssMin)}" min="0" max="100"></label>
+    <label>Anúncios ≥<input type="number" data-f="atMin" value="${E(F.atMin)}" min="0"></label></div>`;
+}
+
+function aplica(ls) {
+  const t = F.anun.trim().toLowerCase();
+  return ls.filter(u => (!F.sub || u.subnicho === F.sub) && (!F.tec || (u.tecnologia || '').includes(F.tec)) && (!F.cl || u.classificacao === F.cl) &&
+    (!F.forn || (F.forn === 'nao_pesquisado' ? !u.forn_status : u.forn_status === F.forn)) &&
+    (!t || (u.anunciante + ' ' + u.dominio + ' ' + u.nome).toLowerCase().includes(t)) &&
+    (F.dsMin === '' || (u.ds ?? -1) >= +F.dsMin) && (F.ssMin === '' || (u.ss ?? -1) >= +F.ssMin) && (F.atMin === '' || u.ativos >= +F.atMin));
+}
+
+function grade(ls, vazio, nota) {
+  const f = aplica(ls);
+  return (nota ? `<div class="it-nota">${nota}</div>` : '') + filtrosProd(ls) +
+    (f.length ? `<div class="it-grid">${f.slice(0, 240).map(card).join('')}</div>${f.length > 240 ? `<div class="it-nota">Mostrando 240 de ${N(f.length)} — use os filtros.</div>` : ''}` : `<div class="it-vazio">${vazio}</div>`);
+}
+
+function render() {
+  resumo();
+  const c = $i('itCorpo'), A = ABAS.find(a => a[0] === ABA), ls = A[2]();
+  if (ABA === 'drop') {
+    const pr = I.prioridade.map(id => U[id]).filter(Boolean);
+    c.innerHTML = `<div class="it-nota"><b>Critério:</b> mesmo produto e anunciante com ≥ 50 anúncios ativos, Dropshipping Score ≥ 75 e Scale Score ≥ 80, com crescimento medido entre leituras completas. Muitos anúncios não significam aceleração: só entra quem está crescendo.</div>
+      <h3 style="margin:4px 0 10px;font-size:14px">Oportunidades prioritárias (até 5)</h3>
+      ${pr.length ? `<div class="it-prior">${pr.map(card).join('')}</div>` : '<div class="it-vazio">Nenhum produto atingiu o critério de prioridade nesta rodada. Nada foi inventado para completar a lista — veja o Radar de Explosão e "Todos os produtos".</div>'}
+      <h3 style="margin:16px 0 10px;font-size:14px">Todos os DROP ESCALANDO / EXPLODINDO</h3>` +
+      grade(ls, 'Nenhum produto atende a todos os critérios de DROP ESCALANDO ainda. A classificação exige histórico comparável (pelo menos 2 leituras completas do mesmo anunciante com 20 h de intervalo).') +
+      `<h3 style="margin:18px 0 10px;font-size:14px">Escalando, mas dropshipping ainda não confirmado</h3>` +
+      grade(I.unidades.filter(u => u.classificacao === 'ESCALANDO - DROPSHIPPING NAO CONFIRMADO'), 'Nenhum.', 'Crescimento real medido, porém o Dropshipping Score não chegou a 75 ou ainda não há evidências suficientes da loja e do fornecedor.');
+  } else if (ABA === 'radar') c.innerHTML = grade(ls, 'Nenhum produto entre 10 e 49 anúncios com crescimento rápido nesta rodada.', 'Produtos com <b>10 a 49 anúncios</b> crescendo rápido (≥ 30% e ≥ 5 anúncios medidos, ou — sem histórico — maioria dos anúncios iniciada nos últimos 7 dias). Quando atingirem os critérios do ranking principal, são promovidos automaticamente.');
+  else if (ABA === 'desacel') c.innerHTML = grade(ls, 'Nenhum produto desacelerando com evidência consistente.', 'Queda de anúncios ativos medida entre leituras completas (≥ 10 anúncios na referência). Oscilações pequenas são tratadas como estáveis.');
+  else if (ABA === 'saturacao') c.innerHTML = grade(ls, 'Nenhum sinal de saturação consistente.', 'Hipótese publicitária (não comprovação comercial): queda ≥ 15% em 7 dias com queda recente, ou muitos anúncios desativados e quase nenhum novo.');
+  else if (ABA === 'todos') c.innerHTML = grade(ls, 'Nenhum produto ainda.', 'Todos os produtos do segmento vistos nos últimos 30 dias. "*" = sem histórico comparável: números vêm das datas de início dos anúncios ativos.');
+  else if (ABA === 'novidades') c.innerHTML = novidades();
+  else if (ABA === 'concorrencia') c.innerHTML = concorrencia();
+  else if (ABA === 'keywords') c.innerHTML = keywords();
+  else if (ABA === 'historico') c.innerHTML = historico();
+  else if (ABA === 'fornecedores') c.innerHTML = fornecedores(ls);
+  else if (ABA === 'criativos') c.innerHTML = criativos(ls);
+  else if (ABA === 'auditoria') c.innerHTML = auditoria();
+}
+
+function novidades() {
+  const fts = I.fontes.map(f => `<tr><td>${E(f.nome)}${f.auto ? ' <span class="bd r">descoberta automática</span>' : ''}</td><td>${E(f.regiao)}</td><td>${E(f.modo)}</td><td class="${f.status === 'ok' ? 'ok1' : 'ok0'}">${E(f.status || 'não verificada')}</td><td>${f.confiavel ? '✔' : '–'}</td><td class="n">${N(f.n_itens_ult)}</td><td>${E(f.ultima_verif)}</td></tr>`).join('');
+  const its = I.radar.map(r => `<div class="ri"><div class="im" ${bgi(r.imagem)}></div><div><b>${r.url ? lk(r.url, r.titulo) : E(r.titulo)}</b>
+      <small>${E(r.fonte)} · ${E(r.regiao)}${r.marca ? ' · marca: ' + E(r.marca) : ''}</small>
+      <small>Lançamento: <b>${E(r.lancamento || 'não comprovado')}</b>${r.lancamento ? ' (' + E(r.fonte_data) + ')' : ''} · encontrado pelo robô em ${E(r.primeira_vista)}</small>
+      <small>${E(r.subnicho || '')}${r.tecnologia ? ' · ' + E(r.tecnologia) : ''}${r.diferenciais ? ' · ' + E(r.diferenciais) : ''}</small>
+      <div>${(r.keywords || []).map(k => `<span class="kw">${E(k)}</span>`).join('')}</div></div></div>`).join('');
+  return `<div class="it-nota">Mineração profunda a cada 48 h em Coreia, EUA, Europa, lojas de referência, fabricantes e feiras. Grandes marcas são <b>referência de inovação</b>, não produtos para revenda. A data de lançamento só aparece quando a fonte a comprova; ela é diferente da data em que o robô encontrou o item. Cada novidade vira palavras-chave (inglês e espanhol) para o Meta Ads.</div>
+    <div style="display:grid;gap:8px">${its || '<div class="it-vazio">O radar ainda não rodou.</div>'}</div>
+    <h3 style="margin:18px 0 8px;font-size:14px">Fontes monitoradas (disponibilidade verificada a cada execução)</h3>
+    <div class="it-rol"><table class="it-tab"><tr><th>Fonte</th><th>Região</th><th>Modo</th><th>Situação</th><th>Confiável</th><th>Itens</th><th>Verificada</th></tr>${fts}</table></div>`;
+}
+
+function concorrencia() {
+  const rows = I.concorrencia.map(c => `<tr><td><b>${E(c.nome)}</b><br><small style="color:var(--sub)">${E(c.subnicho)}</small></td><td class="n">${c.lojas.length}</td><td>${c.lojas.map(E).join(', ')}</td>
+    <td class="n">${c.n_anunciantes}</td><td class="n">${c.novos_anunciantes_7d}</td><td class="n">${c.criativos_replicados}</td><td>${c.idiomas.join(', ') || '–'}</td><td class="n">${N(c.ativos_total)}</td>
+    <td>${c.unidades.slice(0, 6).map(x => `<span class="lnk" data-un="${E(x.id)}">${E(x.anunciante)}</span> (${N(x.ativos)})`).join('<br>')}</td></tr>`).join('');
+  return `<div class="it-nota">Lojas <b>independentes</b> = domínios diferentes (páginas que levam ao mesmo site contam como o mesmo anunciante). O mesmo produto é reconhecido pela mesma página de produto, pela mesma foto (assinatura visual) ou pelo mesmo nome comercial com a mesma tecnologia — produtos diferentes que só resolvem a mesma dor não são agrupados.</div>
+    <div class="it-rol"><table class="it-tab"><tr><th>Produto</th><th>Lojas</th><th>Domínios</th><th>Anunciantes</th><th>Novos 7d</th><th>Criativos replicados</th><th>Idiomas</th><th>Anúncios</th><th>Quem anuncia</th></tr>${rows || '<tr><td colspan="9">Sem dados.</td></tr>'}</table></div>`;
+}
+
+function keywords() {
+  const rows = I.keywords.map(k => `<tr><td><b>${E(k.termo)}</b></td><td>${E(k.idioma)}</td><td>${E(k.origem)}</td><td>${E(k.subnicho || '')}</td><td>${E(k.descoberta)}</td>
+    <td class="n">${N(k.n_buscas)}</td><td class="n">${N(k.anunciantes_ult)}</td><td class="n">${N(k.anuncios_meta_ult)}</td><td class="n">${N(k.produtos)}</td>
+    <td class="n"><b>${(k.relevancia ?? 0).toFixed(2)}</b></td><td>${(k.rendimentos || []).slice(-8).map(v => Math.round(v * 100)).join(' · ')}</td><td>${E(k.ultima_busca)}</td></tr>`).join('');
+  return `<div class="it-nota">Banco inteligente: o agente mede o rendimento de cada busca (produtos drop/radar/com sinais) e prioriza as melhores (70%), reservando ~30% para explorar palavras e subnichos novos (radar, anúncios, traduções) e no mínimo 20% em espanhol.</div>
+    <div class="it-rol"><table class="it-tab"><tr><th>Palavra-chave</th><th>Idioma</th><th>Origem</th><th>Subnicho</th><th>Descoberta</th><th>Buscas</th><th>Anunciantes</th><th>Anúncios (Meta)</th><th>Produtos</th><th>Relevância</th><th>Rendimento (últimas)</th><th>Última busca</th></tr>${rows}</table></div>`;
+}
+
+function historico() {
+  const rows = I.coletas.map(c => `<tr><td>${c.id}</td><td>${E(c.inicio)}</td><td>${E(c.fim)}</td><td>${E(c.tipo)}</td><td>${E(c.fonte)}</td><td class="${c.status === 'completa' ? 'ok1' : 'ok0'}">${E(c.status)}</td>
+    <td class="n">${N(c.n_buscas)}</td><td class="n">${N(c.n_completas)}/${N(c.n_leituras)}</td><td class="n">${N(c.n_bloqueios)}</td><td>${E(Object.entries(c.plano || {}).map(([k, v]) => k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join(' · '))}</td></tr>`).join('');
+  return `<div class="it-nota">Leitura <b>completa</b> = lidos ≥ 85% do total que a Meta informa para o anunciante. Só leituras completas entram nas comparações de crescimento; falhas e bloqueios nunca viram "anúncios desativados".</div>
+    <div class="it-rol"><table class="it-tab"><tr><th>#</th><th>Início</th><th>Fim</th><th>Tipo</th><th>Origem</th><th>Status</th><th>Buscas</th><th>Leituras completas</th><th>Bloqueios</th><th>Plano</th></tr>${rows}</table></div>`;
+}
+
+function fornLista(u) {
+  if (!u.fornecedores.length) return `<div class="it-nota">${u.forn_status === 'nao_localizado' ? 'Fornecedor não localizado' : 'Pesquisa: ' + E(u.forn_status || 'não feita')} ${u.forn_quando ? '(' + E(u.forn_quando) + ')' : ''} — ${E(u.forn_detalhe || '')}. Isso não elimina nem rebaixa a oportunidade.</div>`;
+  return `<div style="display:grid;gap:8px">${u.fornecedores.map(f => `<div class="fn"><div class="im" ${bgi(f.foto)}></div><div>
+    <b>${lk(f.url, f.titulo || 'Produto no AliExpress')}</b>
+    <small style="display:block;color:var(--sub)">Loja: ${E(f.loja || '–')} · Preço: ${E(f.preco || '–')} · Nota: ${E(f.avaliacao || '–')} · ${E(f.vendidos || 'vendidos: –')}</small>
+    <small style="display:block;color:var(--sub)">Entrega: ${E(f.prazo || 'não informado')} · Envia aos EUA: ${E(f.envia_eua || '–')} · Similaridade: <b>${Math.round((f.similaridade || 0) * 100)}%</b> (${f.classe === 'identico' ? 'idêntico' : 'semelhante'}) · busca: ${E(f.metodo)} "${E(f.consulta)}"</small>
+    <small style="display:block;word-break:break-all">${lk(f.url, f.url)}</small></div></div>`).join('')}</div>`;
+}
+
+function fornecedores(ls) {
+  return `<div class="it-nota">Pesquisa automática no AliExpress pelo navegador (sem login e sem API), por imagem quando o site permite e por palavras-chave em inglês. Até 3 fornecedores por produto, com link direto do item. Links, preços e lojas vêm da própria página — nada é inventado.</div>` +
+    (ls.length ? ls.map(u => `<div class="it-sec" style="margin-bottom:12px"><div class="it-topo"><h2 style="font-size:14px"><span class="lnk" data-un="${E(u.id)}">${E(u.nome)}</span></h2>${badge(u.classificacao)}</div><div class="it-corpo">${fornLista(u)}</div></div>`).join('') : '<div class="it-vazio">Nenhuma pesquisa de fornecedor ainda.</div>');
+}
+
+function crtCard(c, u) {
+  return `<div class="crt"><a href="${E(c.link)}" target="_blank" rel="noopener noreferrer"><div class="im" ${bgi(c.img)}></div></a><div class="t">
+    <b>${E(c.gancho || '(sem texto)')}</b><span style="color:var(--sub)">${u ? E(u.anunciante) + ' · ' : ''}${E(c.formato)} · ${E(c.idioma)} · início ${E(c.inicio || '?')} · ${c.ativo ? '<span class="ok1">ativo</span>' : '<span class="ok0">não visto na última leitura</span>'}</span>
+    ${c.dor ? `<span>Dor: ${E(c.dor)}</span>` : ''}${c.argumento ? `<span>Argumento: ${E(c.argumento)}</span>` : ''}
+    <span style="color:var(--sub)">ID ${E(c.id)} · ${N(c.copias)} cópia(s)${c.replicado ? ` · <b style="color:var(--warn)">replicado em ${c.replicado} outra(s) loja(s)</b>` : ''}${c.video ? ' · ' + lk(c.video, 'vídeo') : ''}</span></div></div>`;
+}
+
+function criativos(ls) {
+  const top = ls.filter(u => isDrop(u) || u.classificacao === 'RADAR DE EXPLOSAO' || u.classificacao === 'ESCALANDO - DROPSHIPPING NAO CONFIRMADO').concat(ls).filter((u, i, a) => a.indexOf(u) === i).slice(0, 25);
+  return `<div class="it-nota">Até 20 criativos <b>distintos</b> por produto prioritário (grupos de cópias da Meta não contam duas vezes). Anúncios ativos ≠ criativos únicos. Links e referências servem para análise e inspiração; respeite os direitos de uso dos materiais.</div>` +
+    top.map(u => `<h3 style="font-size:13.5px;margin:14px 0 8px"><span class="lnk" data-un="${E(u.id)}">${E(u.nome)}</span> · ${N(u.ativos)} anúncios ativos · ${N(u.criativos_unicos)} criativos únicos</h3><div class="it-grid">${u.criativos.map(c => crtCard(c, u)).join('')}</div>`).join('');
+}
+
+function auditoria() {
+  const a = I.auditoria.map(x => `<tr><td>${E(x.ts)}</td><td>${E(x.tipo)}</td><td>${E(x.item)}</td><td class="${x.ok ? 'ok1' : 'ok0'}">${x.ok ? 'OK' : 'DIVERGÊNCIA'}</td><td>${E(x.detalhe)}</td></tr>`).join('');
+  const e = I.eventos.map(x => `<tr><td>${E(x.ts)}</td><td>${E(x.nivel)}</td><td>${E(x.tipo)}</td><td>${E(x.msg)}</td></tr>`).join('');
+  return `<div class="it-nota"><b>Como a confiança é construída:</b> deduplicação por ID do anúncio; criativos repetidos agrupados; leituras incompletas fora das comparações; amostra dos 10 primeiros resultados reaberta direto na Biblioteca da Meta a cada coleta; links de lojas e do AliExpress validados; dados ausentes não penalizam a pontuação (aparecem como cobertura menor). Grau de confiança: <b>Alta</b> = leitura completa, ≥ 3 leituras comparáveis e ≥ 70% das evidências de dropshipping; <b>Média</b> = leitura completa e 2 leituras ou ≥ 50% de evidências; senão <b>Baixa</b>.</div>
+    <h3 style="font-size:14px">Verificações da última coleta</h3><div class="it-rol"><table class="it-tab"><tr><th>Quando</th><th>Tipo</th><th>Item</th><th>Resultado</th><th>Detalhe</th></tr>${a || '<tr><td colspan="5">Sem verificações registradas.</td></tr>'}</table></div>
+    <h3 style="font-size:14px;margin-top:16px">Erros e bloqueios</h3><div class="it-rol"><table class="it-tab"><tr><th>Quando</th><th>Nível</th><th>Onde</th><th>Mensagem</th></tr>${e || '<tr><td colspan="4">Nenhum.</td></tr>'}</table></div>`;
+}
+
+function ficha(id) {
+  const u = U[id];
+  if (!u) return;
+  const comp = (o, pesos) => Object.entries(pesos).map(([k, p]) => `<tr><td>${k}</td><td class="n">${o[k] ?? '<i style="color:var(--sub)">sem evidência</i>'}</td><td class="n">${p}</td></tr>`).join('');
+  $i('itFicha').innerHTML = `<div class="ficha-nav"><span></span><button class="fx" data-fechar aria-label="Fechar">×</button></div>
+    <div class="ficha-topo"><div class="ficha-img" ${bgi(u.foto)}></div><div>
+      <h2>${E(u.nome)}</h2><div>${badge(u.classificacao)} <span class="bd h">confiança ${E(u.confianca)}</span> <span class="bd h">tendência: ${E(u.tendencia || '–')}</span></div>
+      <div class="linha">Anunciante: <b>${E(u.anunciante)}</b> · ${lk(u.link_anunciante, 'todos os anúncios na Biblioteca ↗')}</div>
+      <div class="linha">Loja: ${u.link_loja ? lk(u.link_loja, u.dominio) : 'sem link'} · Plataforma: ${E(u.plataforma || 'não identificada')}${u.n_produtos_loja ? ` · ${N(u.n_produtos_loja)} produtos na loja` : ''}${u.prazo ? ' · prazo informado: ' + E(u.prazo) : ''}</div>
+      <div class="linha">Subnicho: ${E(u.subnicho || '–')} · Tecnologia: ${E(u.tecnologia || '–')}</div>
+      <div class="linha">1º anúncio identificado: <b>${E(u.primeiro_anuncio || '–')}</b> · visto pelo robô desde ${E(u.primeira_vista)} · lançamento: <b>${E(u.lancamento || 'não comprovado')}</b>${u.lancamento_fonte ? ' (' + E(u.lancamento_fonte) + ')' : ''}</div>
+      <div class="linha">Lojas anunciando o mesmo produto: <b>${N(u.n_lojas)}</b> · anunciantes: ${N(u.n_anunciantes)} · ${lk(u.link_anuncio, 'ver anúncio de referência ↗')}</div>
+      <div class="linha">Atualizado em ${E(u.atualizado)}</div></div></div>
+    <div class="ficha-met"><div><b>${N(u.ativos)}</b><span>anúncios ativos</span></div><div><b>${N(u.novos)}</b><span>novos (desde a leitura comparada)</span></div><div><b>${N(u.desativados)}</b><span>desativados</span></div><div><b>${N(u.criativos_unicos)}</b><span>criativos únicos</span></div></div>
+    <div class="fx-sec"><h3>Evolução dos anúncios ativos</h3>${spark(u.serie, 150, true)}<div class="it-nota">● leitura completa (comparável) · ○ leitura incompleta (fora das comparações)</div><div class="cr">${cresc(u, false)}</div></div>
+    <div class="fx-sec" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+      <div><h3>Dropshipping Score: ${u.ds ?? '–'} · ${E(u.ds_classe)}</h3><div class="it-nota">Cobertura das evidências: ${Math.round((u.ds_cob || 0) * 100)}% (informação indisponível não é penalizada)</div>
+        <table class="it-tab"><tr><th>Componente</th><th>Pontos</th><th>Máx.</th></tr>${comp(u.ds_comp || {}, {fornecedor: 30, loja: 20, concentracao: 15, varias_lojas: 15, criativos: 10, logistica: 10})}</table>
+        <ul class="ev">${(u.ds_ev || []).map(x => `<li>${E(x)}</li>`).join('')}</ul></div>
+      <div><h3>Scale Score: ${u.ss ?? '–'}${u.ss_prov ? ' (provisório)' : ''}</h3><div class="it-nota">Mede só comportamento publicitário — não vendas, faturamento ou ROAS. Mais anúncios não comprovam aumento de orçamento.</div>
+        <table class="it-tab"><tr><th>Componente</th><th>Pontos</th><th>Máx.</th></tr>${comp(u.ss_comp || {}, {crescimento: 35, velocidade: 25, criativos: 20, permanencia: 15, anunciantes: 5})}</table>
+        <ul class="ev">${(u.ss_ev || []).map(x => `<li>${E(x)}</li>`).join('')}</ul></div></div>
+    ${u.regulatorio && u.regulatorio.length ? `<div class="fx-sec"><h3>Atenção regulatória</h3><ul class="ev">${u.regulatorio.map(x => `<li>${E(x)}</li>`).join('')}</ul></div>` : ''}
+    <div class="fx-sec"><h3>Fornecedores (AliExpress)</h3>${fornLista(u)}</div>
+    <div class="fx-sec"><h3>Criativos (${u.criativos.length})</h3><div class="it-grid">${u.criativos.map(c => crtCard(c)).join('')}</div></div>`;
+  $i('itFundo').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function fechar() { $i('itFundo').classList.remove('on'); document.body.style.overflow = ''; }
+
+document.addEventListener('click', e => {
+  const ab = e.target.closest('[data-it]');
+  if (ab) { ABA = ab.dataset.it; render(); return; }
+  if (e.target.closest('[data-fechar]') || e.target === $i('itFundo')) { fechar(); return; }
+  if (e.target.closest('a')) return;
+  const un = e.target.closest('[data-un]');
+  if (un && $i('intel').contains(un) || un && $i('itFundo').contains(un)) ficha(un.dataset.un);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $i('itFundo').classList.contains('on')) fechar();
+  const un = e.target.closest && e.target.closest('.ic[data-un]');
+  if (un && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ficha(un.dataset.un); }
+});
+$i('itCorpo').addEventListener('change', e => { const f = e.target.dataset.f; if (f) { F[f] = e.target.value; render(); } });
+$i('itCorpo').addEventListener('input', e => { const f = e.target.dataset.f; if (f === 'anun') { F.anun = e.target.value; clearTimeout(window.__itT); window.__itT = setTimeout(() => { render(); const el = document.querySelector('[data-f="anun"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 350); } });
+$i('intel').style.display = '';
+render();
+})();
+</script>
+
 </body>
 </html>

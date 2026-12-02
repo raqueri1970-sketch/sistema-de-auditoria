@@ -304,6 +304,11 @@ class Agente:
         bl = self.q1("select count(*) n from eventos where coleta_id=? and nivel='bloqueio'", self.coleta_id)["n"]
         n, comp = c["n"] or 0, c["c"] or 0
         st = status or ("falhou" if n == 0 else "completa" if comp >= 0.7 * n and not bl else "parcial")
+        ids = [r["ad_id"] for r in self.q("select v.ad_id from vistos v join leituras l on l.id=v.leitura_id where l.coleta_id=?",
+                                          self.coleta_id)]
+        if ids:
+            self.x("update coletas set plano=json_set(coalesce(plano,'{}'), '$.digital', ?) where id=? and "
+                   "json_extract(plano, '$.digital') is null", _digital(ids), self.coleta_id)
         self.x("update coletas set fim=?, status=?, n_buscas=?, n_leituras=?, n_completas=?, n_bloqueios=?, resumo=?"
                " where id=?", agora(), st, nb, n, comp, bl, _j(resumo or {}), self.coleta_id)
         self.commit()
@@ -743,12 +748,18 @@ class Agente:
             if tend == "DESACELERANDO":
                 return "DROP DESACELERANDO", tend
             return "DROP ESTAVEL", tend
+        if u.get("marca_famosa"):
+            return "MARCA FAMOSA (INSPIRACAO)", tend
         if CRIT["radar_min"] <= at <= CRIT["radar_max"] and (radar_hist or radar_prov):
             return "RADAR DE EXPLOSAO", tend
-        if tend == "SINAIS DE SATURACAO":
+        ref = (ss["janelas"].get("7d") or ss["janelas"].get("3d") or ss["janelas"].get("14d") or {}).get("de") or at
+        if tend == "SINAIS DE SATURACAO" and ref >= CRIT["radar_min"]:
             return "SINAIS DE SATURACAO", tend
-        if tend == "DESACELERANDO":
+        if tend == "DESACELERANDO" and ref >= CRIT["radar_min"]:
             return "DESACELERANDO", tend
+        if tend in ("EXPLODINDO", "ESCALANDO") and at >= CRIT["drop_min_anuncios"]:
+            # escala real, mas o dropshipping ainda nao foi comprovado (DS < 75 ou sem evidencias)
+            return "ESCALANDO - DROPSHIPPING NAO CONFIRMADO", tend
         if ss["provisorio"]:
             return "HISTORICO INSUFICIENTE", tend
         return "EM OBSERVACAO", tend
@@ -1008,11 +1019,23 @@ def _ts_de_nome(nome, padrao):
     return padrao
 
 
+def _digital(ids):
+    return hashlib.sha1(",".join(sorted(ids)).encode()).hexdigest()
+
+
+def ja_importada(ag, digital):
+    """Rodadas refeitas com --refazer geram planilhas novas com os MESMOS anuncios: nao sao coletas novas."""
+    return ag.q1("select id from coletas where json_extract(plano, '$.digital')=?", digital) is not None
+
+
 def importar_json(ag, caminho, ts=None):
     """Importa um .json salvo pelo minerador (--json): dados por anuncio, com total informado pela Meta."""
     d = json.load(open(caminho, encoding="utf-8"))
     ts = ts or os.path.getmtime(caminho)
-    ag.iniciar_coleta("importacao-json", {"arquivo": os.path.basename(caminho)}, ts=ts, fonte="historico")
+    dig = _digital([a["id"] for info in d["anunciantes"].values() for a in info["ads"]])
+    if ja_importada(ag, dig):
+        return None
+    ag.iniciar_coleta("importacao-json", {"arquivo": os.path.basename(caminho), "digital": dig}, ts=ts, fonte="historico")
     resumo = d.get("resumo_kw", [])
     for r in resumo:
         kw, pais, tot = r[0], r[1], r[-1]
@@ -1071,7 +1094,10 @@ def importar_xlsx(ag, caminho, ts=None):
                                   "inicio": str(ini)[:10] if ini else None, "ativo": True, "link_loja": loja,
                                   "dominio": M.dominio_de(loja), "titulo": titulo, "texto": "",
                                   "produto": M.chave_produto(loja, titulo), "imagem": ""})
-    ag.iniciar_coleta("importacao-xlsx", {"arquivo": os.path.basename(caminho)}, ts=ts, fonte="historico")
+    dig = _digital([a["id"] for x in anun.values() for a in x["ads"]])
+    if not dig or ja_importada(ag, dig):
+        return None
+    ag.iniciar_coleta("importacao-xlsx", {"arquivo": os.path.basename(caminho), "digital": dig}, ts=ts, fonte="historico")
     for nome, a in anun.items():
         ag.registrar_leitura(a["pid"], nome, a["pais"], a["total"], a["ads"], {"origem": "historico-xlsx"}, ts=ts,
                              keyword=a["kw"] or "", dor=a["dor"] or "")

@@ -242,7 +242,8 @@ _EXCLUSOES = [
         r"download (?:the|our) app|app store|google play|podcasts?|newsletters?|classes|lessons?|"
         r"appointments?|consultations?|book (?:a|your) (?:visit|consult)|clinics?|find a (?:\w+ )?doctor|"
         r"physical therapists? near|chiropract\w* near|insurance|medicare|medicaid|quiz to find|"
-        r"digital (?:guide|program|download)|printable|curso|consulta gratis|cl[ií]nica)\b", re.I)),
+        r"digital (?:guide|program|download)|printable|curso|consulta gratis|cl[ií]nica|episodes?|mini ?series|"
+        r"drama|chapters?|novel|watch (?:now|full)|streaming|full movie)\b", re.I)),
     ("Travesseiro", re.compile(r"\b(pillows?|almohadas?)\b(?!\s?case)", re.I)),
     ("Receita caseira", re.compile(r"\b(recipes?|home ?made remedy|home remedy|diy remedy|kitchen (?:trick|hack)|"
                                    r"receta casera|remedio casero)\b", re.I)),
@@ -251,12 +252,14 @@ _EXCLUSOES = [
         r"\b(shoes?|sneakers?|sandals?|loafers?|footwear|clogs?|high heels|dress(es)?|jeans|leggings|pants|"
         r"shirts?|t-shirts?|hoodies?|sweatshirts?|jackets?|sweaters?|bras?|bralettes?|underwear|panties|"
         r"lingerie|shapewear|swimsuits?|bikinis?|apparel|clothing|outfits?|pajamas?|loungewear|boxers?|"
-        r"briefs|robes?|ropa|zapatos|vestidos?)\b", re.I)),
+        r"briefs|robes?|ropa|zapatos|vestidos?|shapers?|bodysuits?|waist trainers?|corsets?|girdles?)\b", re.I)),
     ("Fora do segmento", re.compile(
         r"\b(dogs?|cats?|pets?|puppy|puppies|canine|feline|mattress(es)?|sofas?|couch(es)?|furniture|"
         r"recliners?|drills?|tool ?kits?|smartphones?|laptops?|toys?|snacks?|meals?|groceries|cookware|"
         r"jewelry|necklaces?|earrings|rings?|watches|cars?|tires|solar panels?|roofing|mortgage|loans?|"
-        r"crypto|casino|betting|real estate|ski masks?|costumes?|halloween|perfumes?|fragrances?|cologne)\b",
+        r"crypto|casino|betting|real estate|ski masks?|costumes?|halloween|perfumes?|fragrances?|cologne|"
+        r"cookies?|pizza|candy|chocolates?|plants?|garden(?:ing)?|rust|leak|plumbing|pipes?|beanies?|hats?|"
+        r"flags?|kitchen|knives|vacuum cleaners?|cleaning|detergent|laundry|lawn|fishing|hunting|guns?)\b",
         re.I)),
 ]
 _DOMINIO_EXCLUI = re.compile(
@@ -286,7 +289,7 @@ def filtrar_segmento(titulo="", texto="", link="", anunciante=""):
         m = rx.search(tudo)
         if not m:
             continue
-        if motivo == "Roupa / calcado convencional" and funcional:
+        if motivo == "Roupa / calcado convencional" and funcional and not _ROUPA_SEMPRE.search(tudo):
             continue
         return False, f"{motivo} ('{m.group(0)}')"
     # regras da auditoria de 28/11 (versao do PC)
@@ -296,11 +299,24 @@ def filtrar_segmento(titulo="", texto="", link="", anunciante=""):
         return False, "Pagina generica (colecao/quiz/blog) - sem produto verificavel"
     if _NOMES_EXCLUIDOS.search(tudo + " " + dom):
         return False, "Medicamento, suplemento, servico ou fora do nicho (lista da auditoria)"
+    if not _CONTEXTO_SAUDE.search(tudo) and not dores(tudo):
+        return False, "Sem contexto de saude ou beleza"
     if not (_POSITIVO.search(tudo) or _PROD_RX.search(tudo) or _TEC_TERMOS.search(tudo)):
         return False, "Sem evidencia positiva de produto fisico do nicho"
     return True, ""
 
 
+_ROUPA_SEMPRE = re.compile(r"\b(bras?|bralettes?|shapewear|body ?shapers?|bodysuits?|waist trainers?|"
+                           r"butt lift(?:er|ing)? (?:shorts|panties)|panties|lingerie|leggings)\b", re.I)
+_CONTEXTO_SAUDE = re.compile(
+    r"\b(pain|relief|ache|sore|injur\w*|recovery|therapy|therap\w*|massag\w*|posture|spine|neck|back|knee|shoulder|hip|"
+    r"wrist|hand|finger|foot|feet|toe|toenail|nails?|heel|ankle|legs?|calf|arch|plantar|bunion|joint|muscle|nerve|"
+    r"neuropathy|circulation|swelling|veins?|sleep|snor\w*|apnea|breath\w*|jaw|teeth|tooth|dental|gum|oral|"
+    r"skin|face|facial|eyes?|under ?eye|lashes|brows?|lips?|chin|neck|wrinkl\w*|aging|acne|pimple|pores?|scars?|"
+    r"stretch marks|cellulite|hair|scalp|bald\w*|beauty|cosmetic|serum|cream|lotion|cleanser|toner|ampoule|"
+    r"moisturiz\w*|sunscreen|spf|collagen|peptide|retinol|glow|complexion|foundation|makeup|body|health\w*|"
+    r"wellness|medical|orthopedic|brace|compression|heat(?:ing)?|cold|red light|infrared|led|ems|tens|"
+    r"dolor|piel|cabello|rodilla|espalda|pies|belleza|salud)\b", re.I)
 _NOMES_EXCLUIDOS = re.compile(r"\b(gemtesa|vibegron|lynkuet|elinzanetant|winona|happyv|happy v|clinic|ski mask|"
                               r"gummies|capsules|probiotic)\b", re.I)
 _POSITIVO = re.compile(
@@ -420,12 +436,21 @@ _TEC_TERMOS = re.compile(
     r"\b(red light|near infrared|infrared|led|ems|tens|microcurrent|radiofrequency|rf|ultrasonic|ionic|"
     r"pneumatic|air compression|compression|heated|heating|cold|cryo|vibration|percussion|pemf|magnetic|"
     r"cupping|microneedle|hydrocolloid|pdrn|salmon dna|copper peptide|peptide|exosome|collagen|retinal|"
-    r"graphene|smart|electric|cordless|wireless|wearable|portable|orthopedic|silicone|gel)\b", re.I)
+    r"graphene|smart|electric|cordless|wireless|wearable|portable|orthopedic|hydrogel)\b", re.I)
+_MARKETING = set("""best selling best-selling bestselling professional advanced perfect ultimate ultra premium luxury
+original official authentic routine duo trio kit set bundle mini travel gift gifts free deluxe limited edition exclusive
+holiday christmas value pack sample size new improved upgraded version series glow plump revive vitalizing reviving
+targeted everyday daily signature classic iconic viral famous standard powerful surprise
+transparent dynamic product type warehouse indicator""".split())
+_ACESSORIO = re.compile(r"\b(strap|charging|charger|cord|cable|storage bag|case|pouch|replacement|refill|inserts?|"
+                        r"gift card|e-?gift|sample|free gift|100% off|adapter|battery|stand|holder|warranty)\b", re.I)
 
 
 def extrair_keywords(texto, max_kw=8):
     """Extrai frases de busca (2-4 palavras) com um SUBSTANTIVO de produto e um modificador
     (tecnologia, parte do corpo ou dor). Ex.: 'ems foot massager', 'red light therapy mask'."""
+    if _ACESSORIO.search(texto or ""):
+        return []
     t = sem_acento(texto or "").lower()
     t = re.sub(r"[^a-z0-9 \-]", " ", t)
     out = []
@@ -447,7 +472,10 @@ def extrair_keywords(texto, max_kw=8):
                 or any(rx.search(mods) for _, rx in _DOR_RX)):
             continue
         # tira palavras soltas sem sentido no inicio (ex.: 'our', 'this') ja cobertas por _STOP
+        cand = " ".join(w for w in cand.split() if w not in _MARKETING and not w.isdigit())
         cand = re.sub(r"\s+", " ", cand).strip()
+        if marca_famosa(cand) or len(cand.split()) < 2:
+            continue
         if 2 <= len(cand.split()) <= 5 and cand not in out and not any(cand in o for o in out):
             out.append(cand)
         if len(out) >= max_kw:

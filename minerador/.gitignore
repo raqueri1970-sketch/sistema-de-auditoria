@@ -10,3 +10,9 @@ meta_ads_ranking.xlsx
 *.log
 *.json
 !manifest.webmanifest
+minerador_inteligencia.db*
+teste_inteligencia.db*
+agenda_minerador.json
+minerador_auto.log
+_teste_*.py
+_teste_*.log
