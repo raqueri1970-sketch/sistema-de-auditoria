@@ -474,17 +474,20 @@ class Agente:
             d = (u["dominio"] or "").replace("www.", "")
             if d and d not in doms:
                 doms[d] = u["link_loja"]
-        n = 0
+        fila = []
         for d, link in doms.items():
             r = self.q1("select verificado_em from lojas where dominio=?", d)
             if r and agora() - (r["verificado_em"] or 0) < 7 * 86400:
                 continue
-            if n >= max_lojas:
+            fila.append((d, link))
+            if len(fila) >= max_lojas:
                 break
-            dados = L.analisar_loja(link)
-            self.x("insert or replace into lojas values (?,?,?)", d, _j(dados), agora())
-            self.commit()
-            n += 1
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(8) as ex:
+            for (d, _), dados in zip(fila, ex.map(lambda x: L.analisar_loja(x[1]), fila)):
+                self.x("insert or replace into lojas values (?,?,?)", d, _j(dados), agora())
+        self.commit()
+        n = len(fila)
         if n:
             self.log(f"  Lojas analisadas (plataforma, catalogo, prazo de envio): {n}")
 
