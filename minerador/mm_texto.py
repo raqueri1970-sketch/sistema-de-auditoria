@@ -269,6 +269,18 @@ _DOMINIO_EXCLUI = re.compile(
 _RX_MARCA = re.compile(r"®\s*\(([a-z]+)\)", re.I)
 
 
+def keyword_proibida(termo):
+    """Motivo se a palavra-chave so traria itens excluidos (capsulas, travesseiros, cursos...), senao ''."""
+    s = sem_acento(termo or "")
+    for motivo, rx in _EXCLUSOES:
+        m = rx.search(s)
+        if m and not (motivo == "Roupa / calcado convencional" and _FUNCIONAL.search(s) and not _ROUPA_SEMPRE.search(s)):
+            return f"{motivo} ('{m.group(0)}')"
+    if _NOMES_EXCLUIDOS.search(s) or marca_famosa(s):
+        return "marca/produto excluido"
+    return ""
+
+
 def filtrar_segmento(titulo="", texto="", link="", anunciante=""):
     """(True, '') se e produto FISICO de saude/beleza que pode ser revendido; senao (False, motivo).
     Marca famosa NAO e excluida aqui: vira 'inspiracao' (veja marca_famosa) para nao esconder tendencias."""

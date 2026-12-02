@@ -928,8 +928,7 @@ class Agente:
         termo = re.sub(r"\s+", " ", (termo or "").strip().lower())
         if not termo or len(termo) < 4 or len(termo) > 60:
             return 0
-        ok, _ = T.filtrar_segmento(termo, "", "", "")
-        if not ok:
+        if T.keyword_proibida(termo):
             return 0
         n = 0
         cur = self.x("insert or ignore into keywords (termo, pais, idioma, origem, subnicho, descoberta) values (?,?,?,?,?,?)",
@@ -965,6 +964,10 @@ class Agente:
         """Escolhe as buscas da proxima coleta: 70% as que mais renderam (UCB), 30% exploracao de
         palavras/subnichos ainda pouco pesquisados (radar, anuncios, traducoes). Minimo de 20% em espanhol."""
         ks = [dict(r) for r in self.q("select * from keywords where ativo=1 and pais=?", pais)]
+        for k in [k for k in ks if T.keyword_proibida(k["termo"])]:
+            self.x("update keywords set ativo=0 where termo=? and pais=?", k["termo"], pais)
+            ks.remove(k)
+        self.commit()
         recente = agora() - 10 * 3600
         ks = [k for k in ks if not k["ultima_busca"] or k["ultima_busca"] < recente]
         total = sum(k["n_buscas"] or 0 for k in ks) + 1
