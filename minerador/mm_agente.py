@@ -231,6 +231,14 @@ class Agente:
 
     # ------------------------------------------------------------- coleta
     def iniciar_coleta(self, tipo, plano=None, ts=None, fonte="robo"):
+        # coletas interrompidas (Chrome fechado, queda de energia...): aproveita o que foi lido
+        for r in self.q("select id from coletas where status='em andamento' and fonte='robo'"):
+            self.coleta_id = r["id"]
+            try:
+                self.processar(r["id"], analisar_lojas=False)
+            except Exception as e:
+                self.evento("erro", "coleta interrompida", str(e), r["id"])
+            self.finalizar_coleta({"interrompida": True}, "interrompida")
         cur = self.x("insert into coletas (tipo, inicio, status, plano, fonte) values (?,?,?,?,?)",
                      tipo, ts or agora(), "em andamento", _j(plano or {}), fonte)
         self.commit()
