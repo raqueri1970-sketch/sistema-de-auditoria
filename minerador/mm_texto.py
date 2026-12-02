@@ -483,7 +483,9 @@ _MARKETING = set("""best selling best-selling bestselling professional advanced 
 original official authentic routine duo trio kit set bundle mini travel gift gifts free deluxe limited edition exclusive
 holiday christmas value pack sample size new improved upgraded version series glow plump revive vitalizing reviving
 targeted everyday daily signature classic iconic viral famous standard powerful surprise
-transparent dynamic product type warehouse indicator""".split())
+transparent dynamic product type warehouse indicator delivers delivering offers offering features featuring
+includes including provides providing lightweight mesh quad dual triple double single compact slim breathable
+adjustable rechargeable upgraded powered""".split())
 _ACESSORIO = re.compile(r"\b(strap|charging|charger|cord|cable|storage bag|case|pouch|replacement|refill|inserts?|"
                         r"gift card|e-?gift|sample|free gift|100% off|adapter|battery|stand|holder|warranty)\b", re.I)
 
@@ -493,9 +495,15 @@ def extrair_keywords(texto, max_kw=8):
     (tecnologia, parte do corpo ou dor). Ex.: 'ems foot massager', 'red light therapy mask'."""
     if _ACESSORIO.search(texto or ""):
         return []
-    t = sem_acento(texto or "").lower()
-    t = re.sub(r"[^a-z0-9 \-]", " ", t)
     out = []
+    for frase_txt in re.split(r"[.!?;,:\n|()\[\]/]+|\s[-–]\s", sem_acento(texto or "").lower()):
+        _extrair_frase(re.sub(r"[^a-z0-9 \-]", " ", frase_txt), out, max_kw)
+        if len(out) >= max_kw:
+            break
+    return out
+
+
+def _extrair_frase(t, out, max_kw):
     for m in _PROD_RX.finditer(t):
         antes = t[:m.start()].split()[-4:]
         frase = []
@@ -516,13 +524,16 @@ def extrair_keywords(texto, max_kw=8):
         # tira palavras soltas sem sentido no inicio (ex.: 'our', 'this') ja cobertas por _STOP
         cand = " ".join(w for w in cand.split() if w not in _MARKETING and not w.isdigit())
         cand = re.sub(r"\s+", " ", cand).strip()
-        if marca_famosa(cand) or len(cand.split()) < 2:
+        marca = marca_famosa(cand)
+        while marca:   # a marca sai da frase; o produto/tecnologia fica
+            cand = re.sub(r"\s+", " ", cand.replace(marca, " ")).strip()
+            marca = marca_famosa(cand)
+        if len(cand.split()) < 2:
             continue
         if 2 <= len(cand.split()) <= 5 and cand not in out and not any(cand in o for o in out):
             out.append(cand)
         if len(out) >= max_kw:
             break
-    return out
 
 
 # --------------------------------------------------------------------------

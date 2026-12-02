@@ -256,6 +256,13 @@ class Agente:
             if not erro:
                 self.x("update keywords set n_buscas=n_buscas+1, ultima_busca=?, anunciantes_ult=?, anuncios_meta_ult=? "
                        "where termo=? and pais=?", ts or agora(), anunciantes, total_meta, termo.lower(), pais)
+                if not lidos and not total_meta:
+                    # busca sem nenhum anuncio: na 2a vez vazia, a palavra sai do rodizio (aprendizado)
+                    k = self.q1("select rendimentos from keywords where termo=? and pais=?", termo.lower(), pais)
+                    vazios = (_uj(k["rendimentos"], []) or []).count(-1) if k else 0
+                    self.x("update keywords set rendimentos=?, ativo=? where termo=? and pais=?",
+                           _j(((_uj(k["rendimentos"], []) or []) if k else []) + [-1]), 0 if vazios >= 1 else 1,
+                           termo.lower(), pais)
         if erro:
             self.evento("erro", "busca", f"{termo}: {erro}")
         self.commit()

@@ -1063,7 +1063,7 @@ function concorrencia() {
 function keywords() {
   const rows = I.keywords.map(k => `<tr><td><b>${E(k.termo)}</b></td><td>${E(k.idioma)}</td><td>${E(k.origem)}</td><td>${E(k.subnicho || '')}</td><td>${E(k.descoberta)}</td>
     <td class="n">${N(k.n_buscas)}</td><td class="n">${N(k.anunciantes_ult)}</td><td class="n">${N(k.anuncios_meta_ult)}</td><td class="n">${N(k.produtos)}</td>
-    <td class="n"><b>${(k.relevancia ?? 0).toFixed(2)}</b></td><td>${(k.rendimentos || []).slice(-8).map(v => Math.round(v * 100)).join(' · ')}</td><td>${E(k.ultima_busca)}</td></tr>`).join('');
+    <td class="n"><b>${(k.relevancia ?? 0).toFixed(2)}</b></td><td>${(k.rendimentos || []).slice(-8).map(v => v < 0 ? 'vazia' : Math.round(v * 100)).join(' · ')}</td><td>${E(k.ultima_busca)}</td></tr>`).join('');
   return `<div class="it-nota">Banco inteligente: o agente mede o rendimento de cada busca (produtos drop/radar/com sinais) e prioriza as melhores (70%), reservando ~30% para explorar palavras e subnichos novos (radar, anúncios, traduções) e no mínimo 20% em espanhol.</div>
     <div class="it-rol"><table class="it-tab"><tr><th>Palavra-chave</th><th>Idioma</th><th>Origem</th><th>Subnicho</th><th>Descoberta</th><th>Buscas</th><th>Anunciantes</th><th>Anúncios (Meta)</th><th>Produtos</th><th>Relevância</th><th>Rendimento (últimas)</th><th>Última busca</th></tr>${rows}</table></div>`;
 }
