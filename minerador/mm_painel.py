@@ -143,7 +143,8 @@ def dados(ag, pasta, max_unidades=700):
         c["plano"] = {k: v for k, v in (_uj(c["plano"], {}) or {}).items() if k != "digital"}
     ult = ag.q1("select id from coletas where fonte='robo' order by inicio desc limit 1") or \
         ag.q1("select id from coletas order by inicio desc limit 1")
-    audit = [dict(r) for r in ag.q("select * from auditoria where coleta_id=? order by id", ult["id"])] if ult else []
+    ua = ag.q1("select max(coleta_id) c from auditoria")
+    audit = [dict(r) for r in ag.q("select * from auditoria where coleta_id=? order by id", ua["c"])] if ua and ua["c"] else []
     for a in audit:
         a["ts"] = _data(a["ts"])
     eventos = [dict(r) for r in ag.q("select * from eventos order by ts desc limit 120")]

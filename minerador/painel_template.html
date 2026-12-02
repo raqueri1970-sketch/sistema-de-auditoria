@@ -948,7 +948,7 @@ function spark(serie, alto = 38, grande = false) {
   if (!serie || !serie.length) return '<div class="it-nota">Sem histórico.</div>';
   const w = grande ? 900 : 280, h = alto, xs = serie.map(s => s[0]), ys = serie.map(s => s[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y1 = Math.max(...ys, 1);
-  const px = x => serie.length === 1 ? w / 2 : 6 + (w - 12) * (x - x0) / Math.max(x1 - x0, 1), py = y => h - 6 - (h - 14) * y / y1;
+  const px = x => serie.length === 1 ? w / 2 : 6 + (w - 12) * (x - x0) / Math.max(x1 - x0, 1), py = y => h - 6 - (h - (grande ? 30 : 14)) * y / y1;
   const comp = serie.filter(s => s[2]);
   const pts = comp.map(s => `${px(s[0]).toFixed(1)},${py(s[1]).toFixed(1)}`).join(' ');
   const dots = serie.map(s => `<circle cx="${px(s[0]).toFixed(1)}" cy="${py(s[1]).toFixed(1)}" r="${grande ? 4 : 2.5}" fill="${s[2] ? 'var(--ok)' : 'none'}" stroke="var(--ok)"><title>${new Date(s[0] * 1000).toLocaleString('pt-BR')}: ${s[1]} anúncios ativos${s[2] ? '' : ' (leitura incompleta - fora das comparações)'}</title></circle>`).join('');
