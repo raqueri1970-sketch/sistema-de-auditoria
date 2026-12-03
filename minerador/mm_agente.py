@@ -769,13 +769,15 @@ class Agente:
         if (j7 and j7["pct"] is not None and j7["pct"] <= -15 and cai(j3 or j7)) or \
            (mov.get("antes") and mov["desativados"] >= 0.3 * mov["antes"] and mov["novos"] < 0.1 * mov["antes"]):
             return "SINAIS DE SATURACAO"
-        if (sobe(j14) or sobe(j7)) and (j3 and not sobe(j3)) or (cai(j3) and not cai(j7 or j3)):
+        j24 = jan.get("24h")
+        recente_sobe = bool(j24 and sobe(j24))   # a alta mais recente impede rotular como desaceleracao
+        if not recente_sobe and ((sobe(j14) or sobe(j7)) and (j3 and not sobe(j3)) or (cai(j3) and not cai(j7 or j3))):
             return "DESACELERANDO"
         if sobe(j3 or base) and j3 and j3["pct"] is not None and j3["pct"] >= 25:
             return "EXPLODINDO"
         if sobe(base):
             return "ESCALANDO"
-        if cai(base):
+        if cai(base) and not recente_sobe:
             return "DESACELERANDO"
         return "ESTAVEL"
 
@@ -1080,7 +1082,8 @@ class Agente:
         """As n unidades do topo (para conferir direto na Biblioteca da Meta)."""
         return [dict(r) for r in self.q("""select u.id, u.page_id, u.anunciante, u.chave, u.ativos, u.nome,
                 (select ad_id from anuncios a where a.page_id=u.page_id and a.chave=u.chave order by copias desc limit 1) ad_id
-                from unidades u where u.segmento_ok=1 and u.ultima_vista > ? order by
+                from unidades u where u.segmento_ok=1 and (u.marca_famosa is null or u.marca_famosa='')
+                and u.ultima_vista > ? order by
                 case when u.classificacao like 'DROP%' then 0 when u.classificacao='RADAR DE EXPLOSAO' then 1 else 2 end,
                 coalesce(u.ss,0) desc, u.ativos desc limit ?""", agora() - 86400, n)]
 

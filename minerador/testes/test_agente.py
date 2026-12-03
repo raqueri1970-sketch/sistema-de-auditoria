@@ -90,6 +90,14 @@ class TestConfiabilidade(Base):
         self.leitura(t + 3 * 86400, ads(102))
         self.assertEqual(self.unidade()["tendencia"], "ESTAVEL")
 
+    def test_alta_recente_nao_e_desaceleracao(self):
+        # serie real (Nail Exodus 02-03/12): 398 -> 350 -> 412 ; ultima alta forte nao pode virar "desacelerando"
+        t = time.time() - 4 * 86400
+        self.leitura(t, ads(398))
+        self.leitura(t + 62 * 3600, ads(350))
+        self.leitura(t + 95 * 3600, ads(350) + ads(62, prefixo="z", dias=1))
+        self.assertNotIn("DESACELERANDO", self.unidade()["classificacao"])
+
     def test_radar_de_explosao(self):
         t = time.time() - 4 * 86400
         self.leitura(t, ads(12))
