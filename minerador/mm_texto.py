@@ -201,7 +201,7 @@ MARCAS_FAMOSAS = [
     "procter", "unilever", "beiersdorf", "vaseline", "eucerin", "cetaphil", "bioderma", "vichy", "skinceuticals",
     "drunk elephant", "the ordinary", "paula's choice", "glossier", "fenty", "rare beauty", "charlotte tilbury",
     "beauty of joseon", "laneige", "innisfree", "sulwhasoo", "vt cosmetics", "anua", "torriden", "round lab",
-    "hydro flask", "fitbit", "apple", "samsung", "garmin", "whoop", "oura", "renpho", "comfytemp", "vive health",
+    "hydro flask", "fitbit", "good feet", "goodfeet", "apple", "samsung", "garmin", "whoop", "oura", "renpho", "comfytemp", "vive health",
 ]
 _MARCA_RX = re.compile(r"(?<![a-z])(" + "|".join(re.escape(m) for m in MARCAS_FAMOSAS) + r")(?![a-z])", re.I)
 
@@ -259,12 +259,16 @@ _EXCLUSOES = [
         r"jewelry|necklaces?|earrings|rings?|watches|cars?|tires|solar panels?|roofing|mortgage|loans?|"
         r"crypto|casino|betting|real estate|ski masks?|costumes?|halloween|perfumes?|fragrances?|cologne|"
         r"cookies?|pizza|candy|chocolates?|plants?|garden(?:ing)?|rust|leak|plumbing|pipes?|beanies?|hats?|"
-        r"flags?|kitchen|knives|vacuum cleaners?|cleaning|detergent|laundry|lawn|fishing|hunting|guns?)\b",
+        r"flags?|kitchen|knives|vacuum cleaners?|cleaning|detergent|laundry|lawn|fishing|hunting|guns?|"
+        r"endoscopes?|cameras?|stickers?|decals?|silver|polish(?:ing)? cloth|tarnish|microphones?|mic|"
+        r"phone cases?|chargers?|car seats?|tools?|screwdrivers?|keychains?|wallets?|backpacks?|"
+        r"free scan|refit|in[- ]store|store near you|locations? near)\b",
         re.I)),
 ]
 _DOMINIO_EXCLUI = re.compile(
     r"(footwear|shoes|sneaker|apparel|clothing|fashion|boutique|fabfitfun|hingehealth|mattress|petco|chewy|"
-    r"clinic|telehealth|pharmacy|rx\.|vitamin|supplement|nutra|probiotic|insurance)", re.I)
+    r"clinic|telehealth|pharmacy|rx\.|vitamin|supplement|nutra|probiotic|insurance|paw|pet|dog|cat-|"
+    r"^lnk\.to$|linktr\.ee|bit\.ly|tinyurl|music|spotify)", re.I)
 # Nome comercial de remedio: "GEMTESA® (vibegron)" / "Lynkuet® (elinzanetant) 60mg capsules"
 _RX_MARCA = re.compile(r"®\s*\(([a-z]+)\)", re.I)
 
@@ -311,7 +315,9 @@ def filtrar_segmento(titulo="", texto="", link="", anunciante=""):
         return False, "Pagina generica (colecao/quiz/blog) - sem produto verificavel"
     if _NOMES_EXCLUIDOS.search(tudo + " " + dom):
         return False, "Medicamento, suplemento, servico ou fora do nicho (lista da auditoria)"
-    if not _CONTEXTO_SAUDE.search(tudo) and not dores(tudo):
+    achados = {re.sub(r"(?<=[a-z])e?s$", "", m.group(0).lower()) for m in _CONTEXTO_SAUDE.finditer(tudo)}
+    fortes, fracos = achados - _CONTEXTO_FRACO, achados & _CONTEXTO_FRACO
+    if not fortes and len(fracos) < 2 and not dores(tudo):
         return False, "Sem contexto de saude ou beleza"
     if not (_POSITIVO.search(tudo) or _PROD_RX.search(tudo) or _TEC_TERMOS.search(tudo)):
         return False, "Sem evidencia positiva de produto fisico do nicho"
@@ -328,7 +334,9 @@ _CONTEXTO_SAUDE = re.compile(
     r"stretch marks|cellulite|hair|scalp|bald\w*|beauty|cosmetic|serum|cream|lotion|cleanser|toner|ampoule|"
     r"moisturiz\w*|sunscreen|spf|collagen|peptide|retinol|glow|complexion|foundation|makeup|body|health\w*|"
     r"wellness|medical|orthopedic|brace|compression|heat(?:ing)?|cold|red light|infrared|led|ems|tens|"
-    r"dolor|piel|cabello|rodilla|espalda|pies|belleza|salud)\b", re.I)
+    r"dolor|piel|cabello|rodilla|espalda|pies|belleza|salud)(?:e?s)?\b", re.I)
+_CONTEXTO_FRACO = {"cream", "led", "body", "heat", "heating", "cold", "glow", "health", "wellness", "care", "hand",
+                   "back", "nails", "nail", "face", "lips", "lip", "skin", "medical", "beauty"}
 _NOMES_EXCLUIDOS = re.compile(r"\b(gemtesa|vibegron|lynkuet|elinzanetant|winona|happyv|happy v|clinic|ski mask|"
                               r"gummies|capsules|probiotic)\b", re.I)
 _POSITIVO = re.compile(

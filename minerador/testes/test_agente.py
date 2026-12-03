@@ -142,6 +142,14 @@ class TestTexto(unittest.TestCase):
             ("Women's hoodie", "", "https://x.com/products/h", "X"): False,
             ("Full body shaper with compression", "", "https://x.com/products/b", "X"): False,
             ("Red light therapy mask", "", "https://x.com/products/m", "X"): True,
+            # casos reais da auditoria da coleta de 02/12/2026
+            ("Mic Plug And Play Endoscope Camera", "", "https://cresomall.com/products/mic", "Pickelect.y"): False,
+            ("Essential Silver Shine Restoring Care Cream", "", "https://storevibee.com/products/y", "Baseballg"): False,
+            ("Electric Nail Grinder with LED Light", "", "https://pawndify.com/products/g", "Complimenk/"): False,
+            ("Book a free refit.", "", "https://goodfeet.com/", "The Good Feet Store"): False,
+            ("Try Full Size Bottle Before You Buy", "", "https://lnk.to/Collagen", "True Wellness Pro"): False,
+            ("Whitening Mouthwash Packets", "fresh breath", "https://perlalumiere.com/products/w", "Perla"): True,
+            ("Electric nail file for thick toenails", "", "https://x.com/products/nail", "X"): True,
         }
         for args, esperado in casos.items():
             self.assertEqual(T.filtrar_segmento(*args)[0], esperado, args)
