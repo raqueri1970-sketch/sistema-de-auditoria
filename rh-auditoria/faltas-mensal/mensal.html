@@ -3,67 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Faltas, atrasos, atestados e afastados · mês a mês e ano · Auditoria RH</title>
+<title>Faltas, atrasos, atestados, afastados e banco de horas · mês a mês e ano · Auditoria RH</title>
 <meta name="theme-color" content="#080f1c">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ponto-mensal-core.js?v=20261202-1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--pm-bg:#070b13;--pm-panel:#0b1422;--pm-border:#1d2b40;--pm-text:#edf4fc;--pm-muted:#91a4ba;--pm-blue:#3b82f6;--pm-green:#18b982;--pm-amber:#f3ad38;--pm-red:#ff526b;--pm-violet:#a78bfa;--pm-cyan:#38bdf8}
+:root{color-scheme:dark;--pm-bg:#070b13;--pm-panel:#0b1422;--pm-border:#1d2b40;--pm-text:#edf4fc;--pm-muted:#91a4ba}
 *{box-sizing:border-box}html,body{margin:0;background:var(--pm-bg);color:var(--pm-text);font:14px/1.45 Inter,Arial,sans-serif}
-.pm-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(8,15,28,.97);border-bottom:1px solid var(--pm-border)}
-.pm-top img{height:30px;border-radius:4px}.pm-top b{font-size:12px}.pm-top small{display:block;color:var(--pm-muted);font-size:9px;letter-spacing:1px}
-.pm-top .pm-r{margin-left:auto;color:var(--pm-muted);font-size:10px;text-align:right}
-.pm-wrap{max-width:1500px;margin:0 auto;padding:20px 22px 40px}
-.pm-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
-.pm-kicker{color:#7eaeef;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-.pm-title{font-size:24px;margin:4px 0;letter-spacing:-.4px}.pm-sub{font-size:11px;color:var(--pm-muted)}
+.pm-top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(8,15,28,.97);border-bottom:1px solid var(--pm-border)}
+.pm-top img{height:30px;border-radius:4px}.pm-top b{font-size:12px}.pm-top small{display:block;color:var(--pm-muted);font-size:9px;letter-spacing:1px}.pm-top .pm-r{margin-left:auto;color:var(--pm-muted);font-size:10px;text-align:right}
+body.pm-embed .pm-top{display:none}
+.pm-wrap{max-width:1500px;margin:0 auto;padding:18px 22px 40px}
+.pm-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.pm-kicker{color:#7eaeef;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.pm-title{font-size:23px;margin:4px 0;letter-spacing:-.4px}.pm-sub{font-size:11px;color:var(--pm-muted)}
 .pm-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
 .pm-btn{border:1px solid #2a3c55;background:#101a2a;color:#e5eef9;border-radius:8px;padding:8px 11px;font:700 11px Inter,Arial;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
-.pm-btn:hover{background:#16253a}.pm-btn.primary{background:#235aa7;border-color:#3476ca}.pm-btn:disabled{opacity:.45;cursor:not-allowed}
+.pm-btn:hover{background:#16253a}.pm-btn.primary{background:#235aa7;border-color:#3476ca}.pm-btn:disabled{opacity:.45;cursor:not-allowed}.pm-btn.sm{padding:3px 8px;font-size:10px}
 .pm-sel{background:#0d1726;border:1px solid #2a3c55;color:#e5eef9;border-radius:8px;padding:7px 9px;font:600 11px Inter,Arial}
-.pm-alert{display:none;border:1px solid #6b3a1f;background:rgba(243,173,56,.08);color:#ffd9a3;border-radius:9px;padding:9px 12px;font-size:11px;margin:10px 0}.pm-alert.show{display:block}.pm-alert.red{border-color:#6e2533;background:rgba(255,82,107,.08);color:#ffc2cc}
-.pm-cov{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:12px 0}
-.pm-chip{border:1px solid var(--pm-border);border-radius:9px;padding:7px 6px;text-align:center;background:#0a1220;cursor:pointer;font-size:10px;color:var(--pm-muted);user-select:none}
-.pm-chip b{display:block;font-size:12px;color:var(--pm-text)}.pm-chip.ok{border-color:#1f5f4a}.pm-chip.ok i{color:var(--pm-green)}.pm-chip.miss{border-color:#6e2533;background:rgba(255,82,107,.07)}.pm-chip.miss i{color:var(--pm-red)}.pm-chip.open{opacity:.55;cursor:default}
-.pm-chip.sel{outline:2px solid var(--pm-blue);background:#0f2140}.pm-chip i{font-style:normal;font-weight:800}
-.pm-viewbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.pm-alert{display:none;border:1px solid #6b3a1f;background:rgba(243,173,56,.08);color:#ffd9a3;border-radius:9px;padding:9px 12px;font-size:11px;margin:8px 0}.pm-alert.show{display:block}.pm-alert.red{border-color:#6e2533;background:rgba(255,82,107,.08);color:#ffc2cc}
+.pm-cov{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:10px 0}
+.pm-chip{border:1px solid var(--pm-border);border-radius:9px;padding:6px 5px;text-align:center;background:#0a1220;cursor:pointer;font-size:10px;color:var(--pm-muted);user-select:none}
+.pm-chip b{display:block;font-size:12px;color:var(--pm-text)}.pm-chip.ok{border-color:#1f5f4a}.pm-chip.ok i{color:#18b982}.pm-chip.miss{border-color:#6e2533;background:rgba(255,82,107,.07)}.pm-chip.miss i{color:#ff526b}.pm-chip.open{opacity:.55;cursor:default}
+.pm-chip.sel{outline:2px solid #3b82f6;background:#0f2140}.pm-chip i{font-style:normal;font-weight:800}
+.pm-viewbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .pm-seg{display:inline-flex;border:1px solid #2a3c55;border-radius:9px;overflow:hidden}.pm-seg button{background:#0d1726;border:0;color:#c8d6e8;padding:8px 13px;font:700 11px Inter,Arial;cursor:pointer}.pm-seg button.on{background:#235aa7;color:#fff}
 .pm-base{font-size:11px;color:var(--pm-muted);margin-left:auto}
-.pm-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
-.pm-card{border:1px solid var(--pm-border);border-top:3px solid var(--c,#3b82f6);border-radius:11px;padding:13px 14px;background:linear-gradient(145deg,#0c1726,#09111d);cursor:pointer;min-height:150px}
-.pm-card:hover{border-color:#4a76a8}.pm-card h4{margin:0;font-size:11px;color:#cfdbea}.pm-card .pm-num{font-size:28px;font-weight:800;margin:6px 0 4px;color:var(--c);font-variant-numeric:tabular-nums}
-.pm-card .pm-cmp{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}.pm-tag{font-size:9.5px;font-weight:700;border-radius:20px;padding:2px 8px;background:#14233a;color:#c3d3e6}.pm-tag.up{background:rgba(255,82,107,.15);color:#ff8fa0}.pm-tag.down{background:rgba(24,185,130,.15);color:#53e0ad}
-.pm-card p{margin:4px 0 0;font-size:10.5px;color:#a9b9cc}.pm-card .pm-foot{font-size:9px;color:#6f86a0;margin-top:6px}.pm-card .pm-foot:after{content:" · clique: de onde vem ›";color:#5d86b8;font-weight:700}
-.pm-grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:10px 0}
-.pm-box{border:1px solid var(--pm-border);border-radius:11px;background:var(--pm-panel);padding:13px 14px;overflow:auto}
+.pm-tabs{display:flex;gap:2px;border-bottom:1px solid var(--pm-border);margin:12px 0 10px;overflow-x:auto}
+.pm-tab{background:none;border:0;border-bottom:2px solid transparent;color:#9fb2c8;padding:10px 14px;font:700 12.5px Inter,Arial;cursor:pointer;white-space:nowrap}.pm-tab.on{color:#fff;border-bottom-color:#3b82f6}.pm-tab:hover{color:#fff}
+.pm-sbox{position:relative;margin:8px 0 4px}
+.pm-search{width:100%;background:#0d1726;border:1px solid #2a3c55;color:#e5eef9;border-radius:10px;padding:11px 12px 11px 36px;font:13px Inter,Arial}
+.pm-sbox:before{content:"⌕";position:absolute;left:13px;top:8px;font-size:18px;color:#6f86a0}
+.pm-qchips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px;font-size:10.5px;color:var(--pm-muted);align-items:center}.pm-qc{background:#14233a;border:1px solid #29466e;color:#cfe0f5;border-radius:20px;padding:2px 9px}
+.pm-hint{font-size:10px;color:#6f86a0}
+.pm-cards{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin:10px 0}
+.pm-card{border:1px solid var(--pm-border);border-top:3px solid var(--c,#3b82f6);border-radius:11px;padding:12px 14px;background:linear-gradient(145deg,#0c1726,#09111d);cursor:pointer;min-height:150px;display:flex;flex-direction:column}
+.pm-card:hover{border-color:#4a76a8}.pm-card h4{margin:0;font-size:11px;color:#cfdbea;text-transform:uppercase;letter-spacing:.3px}
+.pm-card .pm-num{font-size:27px;font-weight:800;margin:5px 0 2px;color:var(--c);font-variant-numeric:tabular-nums}.pm-card .pm-num small{font-size:12px;color:#9fb2c8;font-weight:600;margin-left:4px}
+.pm-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:1px solid #1b2a40;padding-top:7px;margin-top:6px}.pm-kv div{font-size:9px;color:#7f93ab;text-transform:uppercase}.pm-kv b{display:block;font-size:13px;color:#e8f0fa;text-transform:none;margin-top:2px}
+.pm-cmp{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 0}.pm-tag{font-size:9.5px;font-weight:700;border-radius:20px;padding:2px 8px;background:#14233a;color:#c3d3e6}.pm-tag.up{background:rgba(255,82,107,.15);color:#ff8fa0}.pm-tag.down{background:rgba(24,185,130,.15);color:#53e0ad}
+.pm-card .pm-foot{font-size:9px;color:#6f86a0;margin-top:auto;padding-top:6px}.pm-card .pm-foot:after{content:" · clique: de onde vem ›";color:#5d86b8;font-weight:700}
+.pm-grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin:10px 0}
+.pm-box{border:1px solid var(--pm-border);border-radius:11px;background:var(--pm-panel);padding:13px 14px;overflow:auto;margin:10px 0}.pm-grid2 .pm-box{margin:0}
 .pm-box h3{margin:0 0 3px;font-size:13px}.pm-box .pm-note{font-size:10px;color:var(--pm-muted);margin-bottom:8px}
 .pm-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#b7c6d8;margin-bottom:4px}.pm-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 svg text{font-family:Inter,Arial}
-table.pm-t{width:100%;border-collapse:collapse;font-size:11px}.pm-t th{position:sticky;top:0;background:#0e192a;color:#9fb2c8;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:7px 8px;border-bottom:1px solid var(--pm-border);white-space:nowrap;cursor:default}
-.pm-t th:first-child,.pm-t td:first-child{text-align:left}.pm-t td{padding:6px 8px;border-bottom:1px solid #132036;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.pm-t{width:100%;border-collapse:collapse;font-size:11px}.pm-t th{position:sticky;top:0;background:#0e192a;color:#9fb2c8;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;text-align:right;padding:7px 7px;border-bottom:1px solid var(--pm-border);white-space:nowrap}
+.pm-t th:first-child,.pm-t td:first-child{text-align:left}.pm-t td{padding:6px 7px;border-bottom:1px solid #132036;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pm-t tr.click{cursor:pointer}.pm-t tr.click:hover td{background:#10203a}.pm-t tr.tot td{font-weight:800;background:#0f1c30;border-top:2px solid #2a3c55}.pm-t tr.sel td{background:#0f2140}
 .pm-t td.l{text-align:left;white-space:normal}.pm-muted{color:var(--pm-muted)}.pm-red{color:#ff8fa0}.pm-green{color:#53e0ad}.pm-amber{color:#ffc56b}
-.pm-load{border:1px dashed #33507a;border-radius:11px;padding:14px;background:#0a1322;margin:14px 0}
+.pm-bar{display:inline-block;height:7px;border-radius:4px;background:#ff526b;vertical-align:middle;margin-left:6px}
+.pm-load{border:1px dashed #33507a;border-radius:11px;padding:14px;background:#0a1322;margin:10px 0}
 .pm-drop{border:2px dashed #2f4a70;border-radius:10px;padding:18px;text-align:center;color:#a9bdd6;font-size:12px;cursor:pointer}.pm-drop.hover{background:#10223d;border-color:#4f86d4}
 .pm-prog{font-size:11px;color:#9fc3ff;margin-top:8px;white-space:pre-line}
-.pm-search{width:100%;background:#0d1726;border:1px solid #2a3c55;color:#e5eef9;border-radius:9px;padding:10px 12px;font:13px Inter,Arial;margin:6px 0 8px}
-.pm-modal{position:fixed;inset:0;background:rgba(2,6,14,.78);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:30px 14px;overflow:auto}.pm-modal.show{display:flex}
-.pm-dlg{width:min(1150px,100%);background:#0b1422;border:1px solid #2a3c55;border-radius:13px;padding:16px 18px}
-.pm-dlg h2{margin:0 0 4px;font-size:17px}.pm-dlg .pm-x{float:right}
+.pm-modal{position:fixed;inset:0;background:rgba(2,6,14,.78);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:26px 14px;overflow:auto}.pm-modal.show{display:flex}
+.pm-dlg{width:min(1250px,100%);background:#0b1422;border:1px solid #2a3c55;border-radius:13px;padding:16px 18px}.pm-dlg h2{margin:0 0 4px;font-size:17px}.pm-dlg .pm-x{float:right}
 .pm-formula{background:#0e1a2c;border:1px solid #1f3150;border-radius:9px;padding:9px 11px;font-size:11px;color:#cbd9ea;margin:8px 0}
 .pm-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14243c;border:1px solid #33507a;color:#e5eef9;padding:10px 16px;border-radius:9px;font-size:12px;z-index:60;display:none;max-width:90%}
-.pm-days{font-size:10px;color:#b5c5d8;white-space:normal;max-width:360px}
-.pm-print-head{display:none}
-@media(max-width:1100px){.pm-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-grid2{grid-template-columns:1fr}.pm-cov{grid-template-columns:repeat(6,1fr)}}
-@media print{
-  @page{size:A4 landscape;margin:9mm}
-  html,body{background:#fff;color:#111}.pm-top,.pm-actions,.pm-load,.pm-viewbar .pm-seg,.pm-viewbar .pm-sel,#pmPeopleBox,.pm-modal,.pm-toast,.pm-alert{display:none!important}
-  .pm-print-head{display:flex;align-items:center;gap:12px;border-bottom:2px solid #1d3c6e;padding-bottom:6px;margin-bottom:8px}.pm-print-head img{height:34px}
-  .pm-wrap{padding:0;max-width:none}.pm-card,.pm-box,.pm-chip{background:#fff!important;border-color:#bbb!important;color:#111;break-inside:avoid}.pm-card p,.pm-card h4,.pm-box .pm-note,.pm-chip,.pm-sub,.pm-base{color:#333!important}
-  .pm-t th{background:#eef2f7!important;color:#333}.pm-t td{border-color:#ddd;color:#111}.pm-t tr.tot td{background:#eef2f7!important}.pm-card .pm-foot:after{content:""}
-  .pm-cards{grid-template-columns:repeat(5,1fr)}.pm-grid2{grid-template-columns:1.4fr 1fr}svg text{fill:#222}
-}
+.pm-days{font-size:10px;color:#b5c5d8;white-space:normal;max-width:340px}
+.pm-page{display:none}.pm-page.on{display:block}
+@media(max-width:1100px){.pm-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}.pm-grid2{grid-template-columns:1fr}.pm-cov{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
@@ -73,55 +72,49 @@ table.pm-t{width:100%;border-collapse:collapse;font-size:11px}.pm-t th{position:
   <div class="pm-r" id="pmSession">Conectando à base…</div>
 </div>
 <div class="pm-wrap">
-  <div class="pm-print-head"><img src="logo-esposende.jpg" alt="Esposende"><div><b>Faltas, atrasos, atestados e afastados</b><br><small id="pmPrintSub"></small></div></div>
   <div class="pm-head">
     <div>
-      <div class="pm-kicker">Auditoria de RH · Espelho de ponto AbsisRH</div>
-      <h1 class="pm-title">Faltas, atrasos, atestados e afastados</h1>
-      <div class="pm-sub">Mês a mês e acumulado do ano · competência = mês de fechamento do ponto (ex.: OUT/2026 = 21/09 a 20/10)</div>
+      <div class="pm-kicker">Auditoria de RH · espelho de ponto AbsisRH × folha</div>
+      <h1 class="pm-title">Faltas, atrasos, atestados, afastados e banco de horas</h1>
+      <div class="pm-sub">Mês a mês e acumulado do ano · competência = mês de fechamento do ponto (OUT/2026 = 21/09 a 20/10) · valores pelo salário da folha do mês (salário ÷ 220 por hora; ÷ 30 por dia)</div>
     </div>
     <div class="pm-actions">
       <select class="pm-sel" id="pmAno" aria-label="Ano"></select>
-      <button class="pm-btn primary" onclick="pmEl('pmLoad').scrollIntoView({behavior:'smooth'})">⬆ Carregar espelho do mês</button>
-      <button class="pm-btn" id="pmXlsx" onclick="pmExcel()">Excel</button>
-      <button class="pm-btn" onclick="pmPrint()">Imprimir / PDF</button>
+      <button class="pm-btn primary" onclick="pmReport()">🖨 Relatório do período</button>
+      <button class="pm-btn" onclick="pmExcel()">Excel</button>
+      <button class="pm-btn" onclick="pmMenu('arq')">⬆ Carregar espelho</button>
     </div>
   </div>
   <div class="pm-alert" id="pmAlert"></div>
-
   <div class="pm-cov" id="pmCov"></div>
   <div class="pm-viewbar">
     <div class="pm-seg"><button id="pmVAno" onclick="pmSetView('ano')">Acumulado do ano</button><button id="pmVMes" onclick="pmSetView(pmUltimo())">Mês</button></div>
     <select class="pm-sel" id="pmMes" aria-label="Mês" onchange="pmSetView(this.value)"></select>
     <span class="pm-base" id="pmBase"></span>
   </div>
-
-  <div class="pm-cards" id="pmCards"></div>
-
-  <div class="pm-grid2">
-    <div class="pm-box"><h3>Horas perdidas por mês</h3><div class="pm-note">Faltas + faltas lançadas no banco + atrasos/saídas antecipadas + atestados · % = absenteísmo do mês · clique na barra para abrir o mês</div><div class="pm-leg"><span><i style="background:#ff526b"></i>Faltas</span><span><i style="background:#b3263c"></i>Falta no banco</span><span><i style="background:#f3ad38"></i>Atrasos</span><span><i style="background:#38bdf8"></i>Atestados</span></div><div id="pmChartH"></div></div>
-    <div class="pm-box"><h3>Afastados por mês (pessoas)</h3><div class="pm-note">Quem teve ao menos 1 dia de afastamento no mês, pelo tipo com mais dias</div><div class="pm-leg"><span><i style="background:#a78bfa"></i>Doença (INSS)</span><span><i style="background:#ff526b"></i>Acidente de trabalho</span><span><i style="background:#18b982"></i>Licença-maternidade</span></div><div id="pmChartX"></div></div>
+  <div class="pm-tabs" id="pmTabs">
+    <button class="pm-tab" data-m="geral" onclick="pmMenu('geral')">Visão geral</button>
+    <button class="pm-tab" data-m="fa" onclick="pmMenu('fa')">Faltas e atrasos</button>
+    <button class="pm-tab" data-m="atest" onclick="pmMenu('atest')">Atestados</button>
+    <button class="pm-tab" data-m="afast" onclick="pmMenu('afast')">Afastados</button>
+    <button class="pm-tab" data-m="banco" onclick="pmMenu('banco')">Banco de horas</button>
+    <button class="pm-tab" data-m="pessoas" onclick="pmMenu('pessoas')">Colaboradores</button>
+    <button class="pm-tab" data-m="arq" onclick="pmMenu('arq')">Arquivos</button>
   </div>
+  <div class="pm-sbox"><input class="pm-search" id="pmQ" placeholder="Busca inteligente: nome, matrícula, loja (935), regional, cargo · mês (outubro, out/2026) · atestado, 3+ atestados, falta, atraso, afastado, INSS, maternidade, acidente, banco negativo, positivo, férias" autocomplete="off"></div>
+  <div class="pm-qchips" id="pmQChips"><span class="pm-hint">Exemplos: <a href="#" onclick="return pmQSet('3+ atestados')">3+ atestados</a> · <a href="#" onclick="return pmQSet('outubro loja 935 atraso')">outubro loja 935 atraso</a> · <a href="#" onclick="return pmQSet('banco negativo vendedor')">banco negativo vendedor</a> · <a href="#" onclick="return pmQSet('inss')">inss</a></span></div>
 
-  <div class="pm-box" style="margin:10px 0"><h3>Mês a mês</h3><div class="pm-note">Cada linha é um espelho de ponto carregado · linha final = acumulado do ano (pessoas = pessoas diferentes no ano) · clique na linha para abrir o mês</div><div id="pmTable"></div></div>
+  <div id="pmContent"></div>
 
-  <div class="pm-grid2">
-    <div class="pm-box"><h3 id="pmLojaT">Lojas com mais horas perdidas</h3><div class="pm-note">Horas perdidas e absenteísmo por loja (lotação no espelho) · clique para ver as pessoas</div><div id="pmLojas"></div></div>
-    <div class="pm-box"><h3>Por regional</h3><div class="pm-note">Regional oficial da Base Mãe · departamentos sem número de loja = CD / Escritório · soma = total</div><div id="pmRegs"></div></div>
-  </div>
-
-  <div class="pm-box" id="pmPeopleBox" style="margin:10px 0"><h3>Colaboradores</h3><div class="pm-note">Busca por nome, matrícula, loja, lotação ou cargo · clique para ver o histórico do colaborador mês a mês e a página original do espelho</div>
-    <input class="pm-search" id="pmBusca" placeholder="Buscar colaborador, matrícula, loja, cargo…" oninput="pmRenderPeople()">
-    <div class="pm-viewbar" style="margin:0 0 6px"><span class="pm-muted" style="font-size:11px">Ordenar por</span><select class="pm-sel" id="pmOrd" onchange="pmRenderPeople()"><option value="perd">Horas perdidas</option><option value="f">Faltas (dias)</option><option value="a">Atrasos (horas)</option><option value="t">Atestados (dias)</option><option value="x">Afastamento (dias)</option><option value="n">Nome</option></select><span class="pm-base" id="pmPeopleN"></span></div>
-    <div id="pmPeople" style="max-height:620px;overflow:auto"></div>
-  </div>
-
-  <div class="pm-load" id="pmLoad">
-    <h3 style="margin:0 0 4px;font-size:14px">Carregar espelho de ponto do mês</h3>
-    <div class="pm-note" style="font-size:11px;color:var(--pm-muted);margin-bottom:10px">PDF "PONTOS &lt;MÊS&gt; &lt;ANO&gt;" do AbsisRH (Espelho de Ponto, 1 página por colaborador). Pode selecionar vários meses de uma vez. O mês é reconhecido pelo período impresso no espelho; enviar de novo o mesmo mês substitui. O PDF original fica guardado no bucket privado do RH.</div>
-    <div class="pm-drop" id="pmDrop" onclick="pmEl('pmFile').click()">Arraste aqui os PDFs do espelho de ponto ou <b>clique para escolher</b><input type="file" id="pmFile" accept=".pdf,application/pdf" multiple hidden></div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="pm-btn" id="pmStoreBtn" onclick="pmProcessStored()" disabled>Processar espelhos já guardados na base</button><span class="pm-muted" style="font-size:10.5px" id="pmStoreInfo"></span></div>
-    <div class="pm-prog" id="pmProg"></div>
+  <div class="pm-page" id="pmArq">
+    <div class="pm-load">
+      <h3 style="margin:0 0 4px;font-size:14px">Carregar espelho de ponto do mês</h3>
+      <div class="pm-note" style="font-size:11px;color:var(--pm-muted);margin-bottom:10px">PDF "PONTOS &lt;MÊS&gt; &lt;ANO&gt;" do AbsisRH (Espelho de Ponto, 1 página por colaborador). Pode selecionar vários meses de uma vez. O mês é reconhecido pelo período impresso no espelho; enviar de novo o mesmo mês substitui. O PDF original fica guardado no arquivo privado do RH. Os valores em R$ usam a folha do mês (carregada em Central de Auditoria RH → 📥 Importar Folhas).</div>
+      <div class="pm-drop" id="pmDrop" onclick="pmEl('pmFile').click()">Arraste aqui os PDFs do espelho de ponto ou <b>clique para escolher</b><input type="file" id="pmFile" accept=".pdf,application/pdf" multiple hidden></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="pm-btn" id="pmStoreBtn" onclick="pmProcessStored()" disabled>Processar espelhos já guardados na base</button><span class="pm-muted" style="font-size:10.5px" id="pmStoreInfo"></span></div>
+      <div class="pm-prog" id="pmProg"></div>
+    </div>
+    <div class="pm-box"><h3>Espelhos e folhas na base</h3><div class="pm-note">Cada linha é um mês do ponto · a folha do mesmo mês dá o valor-hora de cada colaborador; sem a folha do mês, uso a folha mais próxima (valor marcado como estimado)</div><div id="pmArqT"></div></div>
   </div>
 </div>
 
@@ -135,38 +128,46 @@ const pmEl=id=>document.getElementById(id);
 const pmEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pmN=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pmH=m=>pmN((m||0)/60,1)+'h';
-const pmP=v=>pmN((v||0)*100,2)+'%';
+const pmHH=h=>(h<-0.005?'−':'')+pmN(Math.abs(h||0),1)+'h';
+const pmR=v=>(v<-0.5?'−':'')+'R$ '+pmN(Math.abs(Math.round(v||0)));
+const pmR2=v=>(v<-0.005?'−':'')+'R$ '+pmN(Math.abs(v||0),2);
+const pmP=v=>pmN((v||0)*100,1)+'%';
 const pmBR=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+const pmNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
-const AFC={INSS:'#a78bfa',ACID:'#ff526b',MAT:'#18b982'};
-let pmSb=null,pmUser=null,pmRows=[],pmDados=new Map(),pmReg=null,pmAno=null,pmView='ano',pmAgg=null,pmPdfCache=new Map(),pmModalRows=null;
+const MESL=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const AFC={INSS:'#a78bfa',ACID:'#ff526b',MAT:'#18b982'},AFN={INSS:'Doença (INSS)',ACID:'Acidente de trabalho',MAT:'Licença-maternidade'};
+const URLP=new URLSearchParams(location.search);if(URLP.get('embed'))document.body.classList.add('pm-embed');
+let pmSb=null,pmUser=null,pmRows=[],pmDados=new Map(),pmReg=null,pmAno=null,pmView=URLP.get('comp')||'ano',pmMenuAt=URLP.get('menu')||'geral',pmPdfCache=new Map();
+let pmFolha=null,pmFolhaInfo=new Map(),pmV=null,pmModalRows=null,pmConf=[];
 
 function pmToast(t){const e=pmEl('pmToast');e.textContent=t;e.style.display='block';clearTimeout(pmToast.t);pmToast.t=setTimeout(()=>e.style.display='none',5200)}
 function pmClose(){pmEl('pmModal').classList.remove('show');pmModalRows=null}
 function pmOpen(html){pmEl('pmDlg').innerHTML=html;pmEl('pmModal').classList.add('show')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')pmClose()});
+function pmAlert(html,kind){const e=pmEl('pmAlert');if(!html){e.className='pm-alert';e.innerHTML='';return}e.className='pm-alert show'+(kind==='red'?' red':'');e.innerHTML=html}
 
-/* ===== Base ===== */
+/* ================= Base ================= */
 async function pmInit(){
   try{
     pmSb=window.supabase.createClient('https://rdztzurfesnobfkazgpm.supabase.co','sb_publishable_4LHSO4TrP7F4m4tpJyH44g_BGmfC92h');
     const a=await pmSb.auth.getUser();
-    if(a.error||!a.data?.user){pmEl('pmSession').textContent='Sem sessão do Portal';pmAlert('Entre no Portal com usuário de RH para ver e carregar os espelhos (a base é privada).','red');pmRender();return}
+    if(a.error||!a.data?.user){pmEl('pmSession').textContent='Sem sessão do Portal';pmAlert('Entre no Portal com usuário de RH para ver e carregar os espelhos (a base é privada).','red');return}
     pmUser=a.data.user;pmEl('pmSession').textContent='Conectado · '+(pmUser.email||'');
-    await Promise.all([pmLoadRows(),pmLoadReg()]);
-    pmStoreScan();
+    await Promise.all([pmLoadRows(false),pmLoadReg(),pmLoadFolhas()]);
+    await pmRender();pmStoreScan();
   }catch(e){console.error(e);pmAlert('Não foi possível abrir a base: '+pmEsc(e.message||e),'red')}
 }
-async function pmLoadRows(){
+async function pmLoadRows(render=true){
   const r=await pmSb.from('rh_ponto_mensal').select('competencia,rotulo,periodo_ini,periodo_fim,arquivo,pdf_path,paginas,pessoas,totais,regra,enviado_em,enviado_por_email').order('competencia');
   if(r.error){pmAlert('Sem acesso ao histórico mensal: '+pmEsc(r.error.message),'red');return}
   pmRows=r.data||[];
-  const anos=[...new Set(pmRows.map(x=>+x.competencia.slice(0,4)))].sort();
-  const hoje=new Date().getFullYear();if(!anos.includes(hoje))anos.push(hoje);anos.sort();
+  const anos=[...new Set(pmRows.map(x=>+x.competencia.slice(0,4)))];const hoje=new Date().getFullYear();if(!anos.includes(hoje))anos.push(hoje);anos.sort();
+  if(pmView!=='ano'&&pmRows.some(x=>x.competencia===pmView))pmAno=+pmView.slice(0,4);
   if(!pmAno||!anos.includes(pmAno))pmAno=pmRows.length?+pmRows[pmRows.length-1].competencia.slice(0,4):hoje;
   pmEl('pmAno').innerHTML=anos.map(a=>'<option'+(a===pmAno?' selected':'')+'>'+a+'</option>').join('');
   if(pmView!=='ano'&&!pmRows.some(x=>x.competencia===pmView))pmView='ano';
-  await pmRender();
+  if(render)await pmRender();
 }
 async function pmLoadReg(){
   try{const [l,r]=await Promise.all([pmSb.from('portal_lojas').select('codigo,regional_id'),pmSb.from('portal_regionais').select('id,nome,gestor')]);
@@ -175,67 +176,140 @@ async function pmLoadReg(){
     pmReg=new Map();(l.data||[]).forEach(x=>{if(x.codigo!=null&&nome.has(x.regional_id))pmReg.set(Number(x.codigo),nome.get(x.regional_id))});
   }catch(e){pmReg=null;console.warn('[Ponto mensal] regionais:',e.message||e)}
 }
+/* Folhas (Central de Auditoria RH): salário contratual (2004) por matrícula e competência */
+async function pmLoadFolhas(){
+  try{const r=await pmSb.from('rh_folhas_competencias').select('competencia,arquivo,dados_gz').order('ordem');if(r.error)throw r.error;
+    pmFolha=new Map();
+    for(const x of r.data||[]){const m=String(x.competencia).match(/^(\d{1,2})\/(\d{2,4})-(\d+)/);if(!m||+m[3]!==1)continue;const y=+m[2]<100?2000+(+m[2]):+m[2],comp=y+'-'+String(+m[1]).padStart(2,'0');
+      const d=await PM.gunz(x.dados_gz),mp=new Map();Object.entries(d.f||{}).forEach(([mat,e])=>{const s=+e[10]||0;if(s>0)mp.set(PM.code(mat),{sal:s,cargo:e[5]||''})});
+      pmFolha.set(comp,mp);pmFolhaInfo.set(comp,{arquivo:x.arquivo,n:mp.size})}
+  }catch(e){pmFolha=null;console.warn('[Ponto mensal] folhas:',e.message||e);pmAlert('Sem acesso às folhas (Central de Auditoria RH): os valores em R$ ficam zerados. '+pmEsc(e.message||''),'red')}
+}
 async function pmDadosDe(comp){
   if(pmDados.has(comp))return pmDados.get(comp);
   const r=await pmSb.from('rh_ponto_mensal').select('dados_gz').eq('competencia',comp).single();
-  if(r.error)throw r.error;const d=await PM.gunz(r.data.dados_gz);pmDados.set(comp,d);return d;
+  if(r.error)throw r.error;const d=await PM.gunz(r.data.dados_gz);pmEnrich(d,comp);pmDados.set(comp,d);return d;
 }
-function pmAlert(html,kind){const e=pmEl('pmAlert');if(!html){e.className='pm-alert';e.innerHTML='';return}e.className='pm-alert show'+(kind==='red'?' red':'');e.innerHTML=html}
+/* Valor-hora e R$ de cada colaborador no mês */
+function pmMonthsDiff(a,b){return Math.abs((+a.slice(0,4)*12+ +a.slice(5,7))-(+b.slice(0,4)*12+ +b.slice(5,7)))}
+function pmEnrich(L,comp){
+  const own=pmFolha&&pmFolha.get(comp),near=pmFolha?[...pmFolha.keys()].sort((a,b)=>pmMonthsDiff(a,comp)-pmMonthsDiff(b,comp)):[];
+  L.forEach(p=>{p.sal=0;p.est=9;if(own&&own.has(p.c)){p.sal=own.get(p.c).sal;p.est=0}else for(const k of near){const f=pmFolha.get(k);if(f.has(p.c)){p.sal=f.get(p.c).sal;p.est=1;p.salDe=k;break}}});
+  const byC=new Map(),all=[];L.forEach(p=>{if(p.sal>0){all.push(p.sal);(byC.get(p.cg)||byC.set(p.cg,[]).get(p.cg)).push(p.sal)}});
+  const med=a=>{if(!a||!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2},gm=med(all);
+  L.forEach(p=>{if(!(p.sal>0)){const c=med(byC.get(p.cg));p.sal=c||gm;p.est=c?2:3}
+    const vh=p.sal/220;p.vh=vh;p.fR=p.fM/60*vh;p.fbR=p.fbM/60*vh;p.aR=p.aM/60*vh;p.tR=p.tM/60*vh;p.xR=p.xD*p.sal/30;p.perd=p.fM+p.fbM+p.aM+p.tM;p.perdR=p.fR+p.fbR+p.aR+p.tR;p.sdR=(p.sd||0)*vh;p.saR=(p.sa||0)*vh;p.comp=comp});
+}
 
-/* ===== Visão ===== */
+/* ================= Busca inteligente ================= */
+const PM_STOP=new Set('de da do das dos e com sem que os as o a em no na nos nas por para mais ou quem lista todos todas colaborador colaboradores funcionario funcionarios pessoa pessoas tem teve ter loja lojas mes'.split(' '));
+function pmParseQ(q){
+  const P={months:[],cats:new Set(),min:0,lojas:[],regs:[],text:[],ano:false,chips:[]};let s=pmNorm(q);
+  const mm=s.match(/(\d+)\s*\+|(?:>=?|mais de|acima de|pelo menos|no minimo)\s*(\d+)|(\d+)\s*ou mais/);if(mm){const n=+(mm[1]||mm[2]||mm[3]);P.min=/mais de|acima de|>(?!=)/.test(mm[0])?n+1:n;s=s.replace(mm[0],' ');P.chips.push('quantidade ≥ '+P.min)}
+  const CAT=[[/\bbanco negativ\w*|\bnegativ\w*|\bdevedor\w*|\bdeve a empresa/,'neg','banco negativo'],[/\bbanco positiv\w*|\bpositiv\w*|\bcredor\w*/,'pos','banco positivo'],[/\batestad\w*|\bdeclarac\w*|\bmedic\w*/,'atest','com atestado'],[/\bfalt\w*/,'falta','com falta'],[/\batras\w*|\bsaida antecipad\w*|\bchegou tarde/,'atraso','com atraso'],
+    [/\binss\b|\bdoenc\w*|\bauxilio/,'inss','afastado INSS'],[/\bacident\w*/,'acid','afastado acidente'],[/\bmaternid\w*|\blicenca\b|\bgestant\w*/,'mat','licença-maternidade'],[/\bafastad\w*|\bafastament\w*/,'afast','afastado'],[/\bferias\b/,'ferias','em férias'],[/\bbanco\b/,'banco','com banco de horas']];
+  CAT.forEach(([re,k,l])=>{if(re.test(s)){P.cats.add(k);P.chips.push(l);s=s.replace(new RegExp(re.source,'g'),' ')}});
+  if(/\b(acumulad\w*|anual|no ano|ano todo)\b/.test(s)){P.ano=true;s=s.replace(/\b(acumulad\w*|anual|no ano|ano todo)\b/g,' ');P.chips.push('acumulado do ano')}
+  s.replace(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\b(?:\s*[\/de ]+\s*(\d{2,4}))?/g,(t,m,y)=>{const i=MESN.findIndex(x=>x.toLowerCase()===m);if(i<0||(t.length>3&&!MESL[i].startsWith(t.split(/[\s\/]/)[0])))return t;let yr=y?(+y<100?2000+(+y):+y):pmAno;P.months.push(yr+'-'+String(i+1).padStart(2,'0'));return ' '});
+  s=s.replace(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\b(\s*[\/de ]+\s*\d{2,4})?/g,(t,m)=>{const i=MESN.findIndex(x=>x.toLowerCase()===m);return i>=0&&(t.length<=3||MESL[i].startsWith(t.split(/[\s\/]/)[0]))?' ':t});
+  if(P.months.length)P.chips.push('mês: '+P.months.map(c=>MESN[+c.slice(5)-1]+'/'+c.slice(0,4)).join(', '));
+  s.split(/[\s,;]+/).filter(Boolean).forEach(w=>{
+    if(PM_STOP.has(w)||w==='regional'||w==='ano')return;
+    if(/^\d{3}$/.test(w)){P.lojas.push(+w);P.chips.push('loja '+w);return}
+    if(/^\d{4}$/.test(w)&&+w>2000&&+w<2100){P.chips.push('ano '+w);if(+w!==pmAno)P.year=+w;return}
+    if(pmReg&&[...new Set(pmReg.values())].some(r=>pmNorm(r).split(/\s+/).includes(w))&&w.length>2){P.regs.push(w);P.chips.push('regional '+w);return}
+    P.text.push(w)});
+  if(P.text.length)P.chips.push('texto: '+P.text.join(' '));
+  return P;
+}
+function pmFilterFn(P){
+  if(!P)return ()=>true;
+  return p=>{
+    if(P.lojas.length&&!P.lojas.includes(p.lj))return false;
+    if(P.regs.length){const r=pmNorm(pmRegDe(p));if(!P.regs.every(w=>r.includes(w)))return false}
+    if(P.text.length){const h=pmNorm(p.n+' '+p.c+' '+p.lt+' '+p.cg+' '+pmRegDe(p));if(!P.text.every(w=>h.includes(w)))return false}
+    const c=P.cats,min=P.min||1;
+    if(c.has('atest')&&!(p.tE>=min))return false;
+    if(c.has('falta')&&!((p.fD+p.fbD)>=min||(min===1&&p.fM>0)))return false;
+    if(c.has('atraso')&&!(p.aD>=min))return false;
+    if(c.has('inss')&&!(p.xTs?p.xTs.INSS:p.xT==='INSS'))return false;
+    if(c.has('acid')&&!(p.xTs?p.xTs.ACID:p.xT==='ACID'))return false;
+    if(c.has('mat')&&!(p.xTs?p.xTs.MAT:p.xT==='MAT'))return false;
+    if(c.has('afast')&&!(p.xD>0))return false;
+    if(c.has('ferias')&&!(p.feD>0))return false;
+    if(c.has('neg')&&!((p.sdF??p.sd)<0))return false;
+    if(c.has('pos')&&!((p.sdF??p.sd)>0))return false;
+    if(c.has('banco')&&(p.sdF??p.sd)==null)return false;
+    if(P.min&&!['atest','falta','atraso'].some(k=>c.has(k))&&!(p.tE>=P.min))return false;
+    return true};
+}
+let pmQT=null;
+pmEl('pmQ').addEventListener('input',()=>{clearTimeout(pmQT);pmQT=setTimeout(pmApplyQ,280)});
+function pmQSet(q){pmEl('pmQ').value=q;pmApplyQ();return false}
+async function pmApplyQ(){
+  const q=pmEl('pmQ').value.trim(),P=q?pmParseQ(q):null;
+  if(P&&P.year&&pmRows.some(x=>+x.competencia.slice(0,4)===P.year)){pmAno=P.year;pmEl('pmAno').value=String(pmAno)}
+  if(P&&P.months.length){const c=P.months[0];if(pmRows.some(x=>x.competencia===c)){pmAno=+c.slice(0,4);pmEl('pmAno').value=String(pmAno);pmView=c}else pmToast('O mês '+MESN[+c.slice(5)-1]+'/'+c.slice(0,4)+' não está carregado.')}
+  else if(P&&P.ano)pmView='ano';
+  await pmRender();
+}
+function pmQChips(P){pmEl('pmQChips').innerHTML=P&&P.chips.length?'<span>Entendi:</span>'+P.chips.map(c=>'<span class="pm-qc">'+pmEsc(c)+'</span>').join('')+'<span>· '+pmN(pmV?pmV.ppl.length:0)+' colaborador(es)</span><a href="#" onclick="return pmQSet(\'\')" style="color:#9fc3ff">limpar ✕</a>':'<span class="pm-hint">Exemplos: <a href="#" onclick="return pmQSet(\'3+ atestados\')">3+ atestados</a> · <a href="#" onclick="return pmQSet(\'outubro loja 935 atraso\')">outubro loja 935 atraso</a> · <a href="#" onclick="return pmQSet(\'banco negativo vendedor\')">banco negativo vendedor</a> · <a href="#" onclick="return pmQSet(\'inss acumulado\')">inss acumulado</a></span>'}
+
+/* ================= Agregação ================= */
+function pmRegDe(p){if(!p.lj)return 'CD / Escritório';return (pmReg&&pmReg.get(p.lj))||'Sem regional na Base Mãe'}
+const PM_SUM=['prev','nd','fD','fM','fbD','fbM','aD','aM','tD','tP','tM','tE','xD','feD','perd','fR','fbR','aR','tR','xR','perdR'];
+function pmAgg(lists){/* lists = [[comp, pessoas]] em ordem */
+  const M=new Map();
+  lists.forEach(([comp,L])=>L.forEach(p=>{const k=p.c||p.n;let o=M.get(k);
+    if(!o){o={c:p.c,n:p.n,meses:[],xTs:{},saI:p.sa,saIR:p.saR,ini:comp};PM_SUM.forEach(f=>o[f]=0);M.set(k,o)}
+    o.n=p.n;o.lj=p.lj;o.lt=p.lt;o.cg=p.cg;o.sal=p.sal;o.vh=p.vh;o.est=p.est;o.sdF=p.sd;o.sdFR=p.sdR;o.fim=comp;
+    PM_SUM.forEach(f=>o[f]+=p[f]||0);if(p.xT)o.xTs[p.xT]=(o.xTs[p.xT]||0)+p.xD;o.meses.push(comp)}));
+  M.forEach(o=>{o.xT=Object.entries(o.xTs).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||'';o.sd=o.sdF;o.sa=o.saI});
+  return [...M.values()];
+}
+/* Totais a partir das pessoas (mesma regra do núcleo + R$); no acumulado, pessoas = pessoas diferentes */
+function pmTot(ppl){
+  const T={pessoas:ppl.length,prev:0,perd:0,perdR:0,est:0,
+    falta:{p:0,d:0,m:0,R:0,b:{p:0,d:0,m:0,R:0}},atraso:{p:0,d:0,m:0,R:0},
+    atest:{p:0,ep:0,d:0,parc:0,m:0,R:0,reinc:0,reincR:0,reincM:0,dist:[0,0,0,0,0,0].map(()=>({p:0,ep:0,d:0,m:0,R:0}))},
+    afast:{p:0,d:0,R:0,inteiro:0,t:{INSS:{p:0,d:0,R:0},ACID:{p:0,d:0,R:0},MAT:{p:0,d:0,R:0}}},ferias:{p:0,d:0},
+    banco:{ini:{neg:{p:0,h:0,R:0},pos:{p:0,h:0,R:0}},fim:{neg:{p:0,h:0,R:0},pos:{p:0,h:0,R:0}},com:0}};
+  ppl.forEach(p=>{T.prev+=p.prev;T.perd+=p.perd;T.perdR+=p.perdR;if(p.est>=2)T.est++;
+    if(p.fD||p.fM){T.falta.p++;T.falta.d+=p.fD;T.falta.m+=p.fM;T.falta.R+=p.fR}
+    if(p.fbD){T.falta.b.p++;T.falta.b.d+=p.fbD;T.falta.b.m+=p.fbM;T.falta.b.R+=p.fbR}
+    if(p.aD){T.atraso.p++;T.atraso.d+=p.aD;T.atraso.m+=p.aM;T.atraso.R+=p.aR}
+    if(p.tD||p.tP){T.atest.p++;T.atest.ep+=p.tE;T.atest.d+=p.tD;T.atest.parc+=p.tP;T.atest.m+=p.tM;T.atest.R+=p.tR;if(p.tE>=3){T.atest.reinc++;T.atest.reincR+=p.tR;T.atest.reincM+=p.tM}}
+    const b=T.atest.dist[Math.min(p.tE,5)];b.p++;b.ep+=p.tE;b.d+=p.tD;b.m+=p.tM;b.R+=p.tR;
+    if(p.xD){T.afast.p++;T.afast.d+=p.xD;T.afast.R+=p.xR;if(p.xD>=p.nd)T.afast.inteiro++;Object.keys(T.afast.t).forEach(k=>{const dd=p.xTs?p.xTs[k]||0:(p.xT===k?p.xD:0);if(dd){const t=T.afast.t[k];t.p++;t.d+=dd;t.R+=dd*p.sal/30}})}
+    if(p.feD){T.ferias.p++;T.ferias.d+=p.feD}
+    const bi=p.sa,bf=p.sd;if(bf!=null)T.banco.com++;
+    if(bi!=null&&bi<0){T.banco.ini.neg.p++;T.banco.ini.neg.h+=bi;T.banco.ini.neg.R+=bi*p.vh}if(bi!=null&&bi>0){T.banco.ini.pos.p++;T.banco.ini.pos.h+=bi;T.banco.ini.pos.R+=bi*p.vh}
+    if(bf!=null&&bf<0){T.banco.fim.neg.p++;T.banco.fim.neg.h+=bf;T.banco.fim.neg.R+=bf*p.vh}if(bf!=null&&bf>0){T.banco.fim.pos.p++;T.banco.fim.pos.h+=bf;T.banco.fim.pos.R+=bf*p.vh}});
+  T.abs=T.prev?T.perd/T.prev:0;return T;
+}
+
+/* ================= Visão ================= */
 function pmDoAno(){return pmRows.filter(x=>+x.competencia.slice(0,4)===pmAno)}
 function pmUltimo(){const L=pmDoAno();return L.length?L[L.length-1].competencia:'ano'}
-async function pmSetView(v){pmView=v||'ano';await pmRender();}
+async function pmSetView(v){pmView=v||'ano';await pmRender()}
 pmEl('pmAno').addEventListener('change',async e=>{pmAno=+e.target.value;pmView='ano';await pmRender()});
-function pmFechou(ano,mes){const fim=new Date(ano,mes-1,20,23,59);return fim<new Date()}
+function pmFechou(ano,mes){return new Date(ano,mes-1,20,23,59)<new Date()}
+function pmMenu(m){pmMenuAt=m;document.querySelectorAll('.pm-tab').forEach(t=>t.classList.toggle('on',t.dataset.m===m));pmEl('pmArq').classList.toggle('on',m==='arq');pmEl('pmContent').style.display=m==='arq'?'none':'';if(m==='arq')pmRenderArq();else pmRenderMenu()}
 
 function pmCoverage(){
   const L=pmDoAno(),by=new Map(L.map(x=>[+x.competencia.slice(5,7),x])),miss=[];
   pmEl('pmCov').innerHTML=MESN.map((m,i)=>{const r=by.get(i+1),comp=pmAno+'-'+String(i+1).padStart(2,'0');
-    if(r)return '<div class="pm-chip ok'+(pmView===comp?' sel':'')+'" onclick="pmSetView(\''+comp+'\')" title="'+pmEsc(r.arquivo)+' · '+pmN(r.pessoas)+' colaboradores · enviado em '+pmEsc(new Date(r.enviado_em).toLocaleString('pt-BR'))+'"><b>'+m+'</b><i>✓</i> '+pmN(r.pessoas)+' pess.</div>';
-    if(pmFechou(pmAno,i+1)){miss.push(m+'/'+pmAno);return '<div class="pm-chip miss" onclick="pmEl(\'pmLoad\').scrollIntoView({behavior:\'smooth\'})" title="Mês fechado e sem espelho carregado"><b>'+m+'</b><i>✗</i> falta</div>'}
+    if(r)return '<div class="pm-chip ok'+(pmView===comp?' sel':'')+'" onclick="pmSetView(\''+comp+'\')" title="'+pmEsc(r.arquivo)+' · '+pmN(r.pessoas)+' colaboradores"><b>'+m+'</b><i>✓</i> '+pmN(r.pessoas)+(pmFolha&&!pmFolha.has(comp)?' · <span class="pm-amber" title="sem folha do mês: valor estimado">R$≈</span>':'')+'</div>';
+    if(pmFechou(pmAno,i+1)){miss.push(m+'/'+pmAno);return '<div class="pm-chip miss" onclick="pmMenu(\'arq\')" title="Mês fechado e sem espelho carregado"><b>'+m+'</b><i>✗</i> falta</div>'}
     return '<div class="pm-chip open" title="Ponto ainda não fechou (fecha dia 20)"><b>'+m+'</b>em aberto</div>'}).join('');
-  const avg=L.length?L.reduce((s,x)=>s+x.pessoas,0)/L.length:0,low=L.filter(x=>x.pessoas<avg*0.7);
+  const avg=L.length?L.reduce((s,x)=>s+x.pessoas,0)/L.length:0,low=L.filter(x=>x.pessoas<avg*0.7),semF=pmFolha?L.filter(x=>!pmFolha.has(x.competencia)):[];
   const msg=[];
-  if(miss.length)msg.push('<b>Meses fechados sem espelho carregado:</b> '+miss.join(', ')+'. O acumulado do ano não inclui esses meses — carregue os PDFs no quadro "Carregar espelho do mês".');
-  if(low.length)msg.push('<b>Base possivelmente incompleta:</b> '+low.map(x=>x.rotulo+' ('+pmN(x.pessoas)+' colaboradores, média '+pmN(avg)+')').join(', ')+'. Confira se o PDF veio com todos os estabelecimentos.');
+  if(miss.length)msg.push('<b>Meses fechados sem espelho carregado:</b> '+miss.join(', ')+'. O acumulado do ano não inclui esses meses — carregue em "Arquivos".');
+  if(low.length)msg.push('<b>Base possivelmente incompleta:</b> '+low.map(x=>x.rotulo+' ('+pmN(x.pessoas)+' colaboradores, média '+pmN(avg)+')').join(', ')+'.');
+  if(semF.length)msg.push('<b>Valores estimados</b> em '+semF.map(x=>x.rotulo).join(', ')+': a folha do mês ainda não foi importada; usei o salário da folha mais próxima de cada colaborador.');
   const old=L.filter(x=>x.regra!==PM.REGRA);if(old.length)msg.push('Meses gravados com regra antiga ('+old.map(x=>x.rotulo).join(', ')+'): carregue o PDF de novo para recalcular.');
-  if(pmUser)pmAlert(msg.join('<br>'),miss.length?'red':'');
-}
-
-/* Junta as pessoas de um ou mais meses (por matrícula) */
-async function pmAggregate(comps){
-  const M=new Map();
-  for(const c of comps){const L=await pmDadosDe(c);
-    L.forEach(p=>{const k=p.c||p.n;let o=M.get(k);if(!o){o={c:p.c,n:p.n,lj:p.lj,lt:p.lt,cg:p.cg,prev:0,fD:0,fM:0,fbD:0,fbM:0,aD:0,aM:0,tD:0,tP:0,tM:0,tE:0,xD:0,xTs:{},feD:0,meses:[],sd:null};M.set(k,o)}
-      o.n=p.n;o.lj=p.lj;o.lt=p.lt;o.cg=p.cg;o.sd=p.sd;
-      ['prev','fD','fM','fbD','fbM','aD','aM','tD','tP','tM','tE','xD','feD'].forEach(f=>o[f]+=p[f]||0);
-      if(p.xT)o.xTs[p.xT]=(o.xTs[p.xT]||0)+p.xD;o.meses.push(c)})}
-  M.forEach(o=>{o.perd=o.fM+o.fbM+o.aM+o.tM;o.xT=Object.entries(o.xTs).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||''});
-  return [...M.values()];
-}
-function pmSumT(L){
-  const z={pessoas:0,prevMin:0,perdidoMin:0,falta:{pessoas:0,dias:0,min:0,banco:{pessoas:0,dias:0,min:0}},atraso:{pessoas:0,dias:0,min:0},atestado:{pessoas:0,dias:0,min:0,episodios:0,parciais:0},afast:{pessoas:0,dias:0,mesInteiro:0,tipos:{INSS:{pessoas:0,dias:0},ACID:{pessoas:0,dias:0},MAT:{pessoas:0,dias:0}}},ferias:{pessoas:0,dias:0},banco:{neg:{pessoas:0,horas:0},pos:{pessoas:0,horas:0}}};
-  L.forEach(r=>{const t=r.totais;z.prevMin+=t.prevMin;z.perdidoMin+=t.perdidoMin;
-    ['dias','min'].forEach(k=>{z.falta[k]+=t.falta[k];z.falta.banco[k]+=t.falta.banco[k];z.atraso[k]+=t.atraso[k];z.atestado[k]+=t.atestado[k]});
-    z.atestado.episodios+=t.atestado.episodios;z.atestado.parciais+=t.atestado.parciais;z.afast.dias+=t.afast.dias;z.ferias.dias+=t.ferias.dias;
-    Object.keys(z.afast.tipos).forEach(k=>z.afast.tipos[k].dias+=t.afast.tipos[k].dias)});
-  z.absenteismo=z.prevMin?z.perdidoMin/z.prevMin:0;return z;
-}
-/* Totais da visão; no acumulado, "pessoas" = pessoas diferentes no ano */
-function pmViewTotals(rows,ppl){
-  if(rows.length===1)return rows[0].totais;
-  const z=pmSumT(rows);z.pessoas=ppl.length;
-  ppl.forEach(p=>{if(p.fD||p.fM)z.falta.pessoas++;if(p.fbD)z.falta.banco.pessoas++;if(p.aD)z.atraso.pessoas++;if(p.tD||p.tP)z.atestado.pessoas++;if(p.xD){z.afast.pessoas++;const t=z.afast.tipos[p.xT];if(t)t.pessoas++}if(p.feD)z.ferias.pessoas++});
-  return z;
-}
-
-function pmCmp(cur,ref,label,lowerBetter=true){
-  if(ref==null||!isFinite(ref))return '';
-  if(!ref&&!cur)return '<span class="pm-tag">'+label+': igual</span>';
-  if(!ref)return '<span class="pm-tag up">'+label+': antes 0</span>';
-  const d=(cur-ref)/ref,cls=Math.abs(d)<0.005?'':((d>0)===lowerBetter?'up':'down');
-  return '<span class="pm-tag '+cls+'" title="'+label+': '+pmN(ref,1)+'">'+(d>0?'▲ +':'▼ ')+pmN(d*100,1)+'% '+label+'</span>';
+  if(pmConf.length)msg.push('<b>Conferência falhou:</b> a soma dos colaboradores não bate com o total gravado em '+pmConf.join(', ')+'. Carregue o PDF desse mês de novo.');
+  if(pmUser)pmAlert(msg.join('<br>'),miss.length||pmConf.length?'red':'');
 }
 
 async function pmRender(){
@@ -243,139 +317,203 @@ async function pmRender(){
   const L=pmDoAno();
   pmEl('pmMes').innerHTML=L.length?L.map(x=>'<option value="'+x.competencia+'"'+(x.competencia===pmView?' selected':'')+'>'+x.rotulo+' · '+pmBR(x.periodo_ini)+' a '+pmBR(x.periodo_fim)+'</option>').join(''):'<option>Nenhum mês carregado</option>';
   pmEl('pmVAno').classList.toggle('on',pmView==='ano');pmEl('pmVMes').classList.toggle('on',pmView!=='ano');pmEl('pmMes').style.display=pmView==='ano'?'none':'';
-  if(!L.length){pmEl('pmCards').innerHTML='<div class="pm-box" style="grid-column:1/-1">Nenhum espelho de ponto carregado em '+pmAno+'. Use "Carregar espelho do mês" (no final da página) ou "Processar espelhos já guardados na base".</div>';['pmChartH','pmChartX','pmTable','pmLojas','pmRegs','pmPeople'].forEach(i=>pmEl(i).innerHTML='');pmEl('pmBase').textContent='';return}
-  const rows=pmView==='ano'?L:L.filter(x=>x.competencia===pmView);
+  if(!L.length){pmV=null;pmEl('pmContent').innerHTML='<div class="pm-box">Nenhum espelho de ponto carregado em '+pmAno+'. Abra "Arquivos" para carregar.</div>';pmEl('pmBase').textContent='';pmMenu(pmMenuAt);return}
   pmEl('pmBase').textContent='Carregando colaboradores…';
-  let ppl;try{ppl=await pmAggregate(rows.map(x=>x.competencia))}catch(e){pmAlert('Não consegui abrir os colaboradores: '+pmEsc(e.message||e),'red');return}
-  const T=pmViewTotals(rows,ppl);
-  pmAgg={rows,ppl,T,label:pmView==='ano'?'Acumulado '+rows[0].rotulo.slice(0,3)+'–'+rows[rows.length-1].rotulo+' ('+rows.length+(rows.length>1?' meses':' mês')+')':rows[0].rotulo+' · '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[0].periodo_fim)};
-  const base=pmView==='ano'?'Acumulado de '+rows.length+' mês(es): '+rows.map(x=>x.rotulo.slice(0,3)).join(', ')+' · ponto de '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[rows.length-1].periodo_fim):'Período do ponto '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[0].periodo_fim)+' · arquivo '+rows[0].arquivo;
-  pmEl('pmBase').textContent=base;pmEl('pmPrintSub').textContent=pmAgg.label+' · emitido em '+new Date().toLocaleString('pt-BR');
-  pmRenderCards(rows,T,L);pmRenderCharts(L);pmRenderTable(L,rows);pmRenderLojas();pmRenderPeople();
+  const q=pmEl('pmQ').value.trim(),P=q?pmParseQ(q):null,F=pmFilterFn(P);
+  try{for(const r of L)await pmDadosDe(r.competencia)}catch(e){pmAlert('Não consegui abrir os colaboradores: '+pmEsc(e.message||e),'red');return}
+  /* conferência: soma dos colaboradores × total gravado na base no envio do PDF */
+  pmConf=L.filter(r=>{const t=r.totais||{};if(!t.falta)return false;const U=pmTot(pmAgg([[r.competencia,pmDados.get(r.competencia)]]));return U.falta.d!==t.falta.dias||U.atest.ep!==t.atestado.episodios||U.afast.p!==t.afast.pessoas||U.atraso.m!==t.atraso.min}).map(r=>r.rotulo);pmCoverage();
+  /* estatística de cada mês (com o mesmo filtro) */
+  const month=new Map();L.forEach(r=>{const pp=pmAgg([[r.competencia,pmDados.get(r.competencia)]]).filter(F);month.set(r.competencia,{r,ppl:pp,T:pmTot(pp)})});
+  const rows=pmView==='ano'?L:L.filter(x=>x.competencia===pmView);
+  const ppl=pmAgg(rows.map(r=>[r.competencia,pmDados.get(r.competencia)])).filter(F);
+  const T=pmTot(ppl);
+  const label=pmView==='ano'?'Acumulado '+rows[0].rotulo.slice(0,3)+'–'+rows[rows.length-1].rotulo+' ('+rows.length+' mes'+(rows.length>1?'es':'')+')':rows[0].rotulo+' · '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[0].periodo_fim);
+  const per=pmView==='ano'?'acumulado de '+rows.length+' mês(es) · ponto '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[rows.length-1].periodo_fim):'período '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[0].periodo_fim);
+  pmV={rows,ppl,T,label,per,month,L,P,q,fim:rows[rows.length-1].periodo_fim,ini:rows[0].periodo_ini};
+  pmEl('pmBase').textContent=label+(q?' · filtro: '+q:'')+' · '+pmN(ppl.length)+' colaboradores';
+  pmQChips(P);pmMenu(pmMenuAt);
 }
-
-function pmRenderCards(rows,T,L){
-  let prevT=null,avg=null,cmpLbl='mês anterior';
-  if(pmView!=='ano'){const i=L.findIndex(x=>x.competencia===pmView),pc=i>0?L[i-1]:null;
-    const exp=PM.MESES.indexOf(rows[0].rotulo.slice(0,3))-1;if(pc&&PM.MESES.indexOf(pc.rotulo.slice(0,3))===exp)prevT=pc.totais;
-    if(L.length>1){const o=L.filter(x=>x.competencia!==pmView);avg=o.map(x=>x.totais)}}
-  else{const ant=pmRows.filter(x=>+x.competencia.slice(0,4)===pmAno-1&&rows.some(r=>r.competencia.slice(5)===x.competencia.slice(5)));if(ant.length===rows.length){prevT=pmSumT(ant);cmpLbl='mesmo período '+(pmAno-1)}}
-  const mean=f=>avg&&avg.length?avg.reduce((s,t)=>s+f(t),0)/avg.length:null;
-  const per=pmView==='ano'?'acumulado · '+rows.length+' mês(es) · até '+pmBR(rows[rows.length-1].periodo_fim):'período '+pmBR(rows[0].periodo_ini)+' a '+pmBR(rows[0].periodo_fim);
-  const nm=rows.length;
-  const C=[
-   {k:'f',c:'#ff526b',t:pmView==='ano'?'Faltas no ano (dias)':'Faltas no mês (dias)',v:pmN(T.falta.dias+T.falta.banco.dias),fv:t=>t.falta.dias+t.falta.banco.dias,
-    p:'<b>'+pmN(T.falta.pessoas+0)+'</b> pessoas com falta para desconto · '+pmH(T.falta.min)+'<br>'+pmN(T.falta.dias)+' dia(s) para desconto na folha (FALT) · '+pmN(T.falta.banco.dias)+' dia(s) inteiros lançados no banco ('+pmH(T.falta.banco.min)+')'},
-   {k:'a',c:'#f3ad38',t:'Atrasos e saídas antecipadas (horas)',v:pmH(T.atraso.min),fv:t=>t.atraso.min,
-    p:'<b>'+pmN(T.atraso.pessoas)+'</b> pessoas · '+pmN(T.atraso.dias)+' dias com mais de '+PM.TOL+' min a menos<br>média '+pmN(T.atraso.dias?T.atraso.min/T.atraso.dias:0)+' min por dia com atraso'},
-   {k:'t',c:'#38bdf8',t:pmView==='ano'?'Atestados no ano (dias)':'Atestados no mês (dias)',v:pmN(T.atestado.dias),fv:t=>t.atestado.dias,
-    p:'<b>'+pmN(T.atestado.episodios)+'</b> atestados entregues · <b>'+pmN(T.atestado.pessoas)+'</b> pessoas<br>'+pmH(T.atestado.min)+' abonadas · '+pmN(T.atestado.parciais)+' atestado(s) de horas'},
-   {k:'x',c:'#a78bfa',t:pmView==='ano'?'Afastados no ano (pessoas)':'Afastados no mês (pessoas)',v:pmN(T.afast.pessoas),fv:t=>t.afast.pessoas,
-    p:'Doença (INSS) <b>'+pmN(T.afast.tipos.INSS.pessoas)+'</b> · Acidente <b>'+pmN(T.afast.tipos.ACID.pessoas)+'</b> · Maternidade <b>'+pmN(T.afast.tipos.MAT.pessoas)+'</b><br>'+pmN(T.afast.dias)+' dias de afastamento'+(pmView==='ano'?' · média '+pmN(rows.reduce((s,x)=>s+x.totais.afast.pessoas,0)/nm,1)+' por mês':' · '+pmN(T.afast.mesInteiro)+' afastados o mês inteiro')},
-   {k:'abs',c:'#18b982',t:'Absenteísmo (% das horas previstas)',v:pmP(T.absenteismo),fv:t=>t.absenteismo,
-    p:pmH(T.perdidoMin)+' perdidas ÷ '+pmH(T.prevMin)+' previstas<br>(faltas + atrasos + atestados; afastados e férias fora da conta)'}];
-  pmEl('pmCards').innerHTML=C.map(c=>{const cur=c.fv(T),cmp=pmCmp(cur,prevT?c.fv(prevT):null,cmpLbl)+(avg?pmCmp(cur,mean(c.fv),'média dos outros meses'):'');
-    return '<div class="pm-card" style="--c:'+c.c+'" onclick="pmCompos(\''+c.k+'\')"><h4>'+c.t+'</h4><div class="pm-num">'+c.v+'</div><div class="pm-cmp">'+(cmp||'<span class="pm-tag">sem mês anterior para comparar</span>')+'</div><p>'+c.p+'</p><div class="pm-foot">'+per+'</div></div>'}).join('');
+/* comparação: mês anterior e média dos outros meses (mesmo filtro) */
+function pmRefs(){
+  const V=pmV;if(pmView==='ano')return {prev:null,mean:null,lbl:''};
+  const i=V.L.findIndex(x=>x.competencia===pmView),pc=i>0?V.L[i-1]:null,ok=pc&&pmMonthsDiff(pc.competencia,pmView)===1;
+  const others=V.L.filter(x=>x.competencia!==pmView).map(x=>V.month.get(x.competencia).T);
+  return {prev:ok?V.month.get(pc.competencia).T:null,prevL:ok?pc.rotulo:'',others};
 }
+function pmCmpTags(fv,lowerBetter=true,iniFv=null){
+  const R=pmRefs(),cur=fv(pmV.T);let h='';
+  const tag=(ref,label)=>{if(ref==null||!isFinite(ref))return '';if(!ref&&!cur)return '<span class="pm-tag">'+label+': igual</span>';if(!ref)return '<span class="pm-tag up">'+label+': antes 0</span>';const d=(cur-ref)/Math.abs(ref),cls=Math.abs(d)<0.005?'':((d>0)===lowerBetter?'up':'down');return '<span class="pm-tag '+cls+'">'+(d>0?'▲ +':'▼ ')+pmN(d*100,1)+'% '+label+'</span>'};
+  if(pmView==='ano'&&iniFv)return tag(iniFv(pmV.T),'vs início ('+pmBR(pmV.ini)+')');
+  if(pmView==='ano'){const n=pmV.rows.length;return n?'<span class="pm-tag">média por mês: '+pmN(cur/n,cur/n<10?1:0)+'</span>':''}
+  if(R.prev)h+=tag(fv(R.prev),'vs '+R.prevL);
+  if(R.others&&R.others.length)h+=tag(R.others.reduce((s,t)=>s+fv(t),0)/R.others.length,'vs média');
+  return h||'<span class="pm-tag">sem mês anterior para comparar</span>';
+}
+function pmCard(o){return '<div class="pm-card" style="--c:'+o.c+'" onclick="pmCompos(\''+o.k+'\')"><h4>'+o.t+'</h4><div class="pm-num">'+o.v+(o.u?'<small>'+o.u+'</small>':'')+'</div>'+
+  '<div class="pm-kv">'+o.kv.map(x=>'<div>'+x[0]+'<b'+(x[2]?' style="color:'+x[2]+'"':'')+'>'+x[1]+'</b></div>').join('')+'</div><div class="pm-cmp">'+pmCmpTags(o.fv,o.lb!==false,o.ini)+'</div>'+(o.p?'<div class="pm-muted" style="font-size:10.5px;margin-top:5px">'+o.p+'</div>':'')+'<div class="pm-foot">'+(o.foot||pmV.per)+'</div></div>'}
+function pmCards(list,n){return '<div class="pm-cards" style="--n:'+(n||list.length)+'">'+list.map(pmCard).join('')+'</div>'}
 
-/* ===== Gráficos ===== */
-function pmBars(id,L,series,label,onclick){
-  const W=640,H=230,pl=40,pb=24,pt=18,bw=(W-pl-10)/12,by=new Map(L.map(x=>[+x.competencia.slice(5,7),x]));
-  const tot=m=>{const r=by.get(m);return r?series.reduce((s,se)=>s+se.f(r.totais),0):0};
-  const mx=Math.max(1,...MESN.map((_,i)=>tot(i+1)));const sc=(H-pb-pt)/mx;
-  let g='';for(let k=0;k<=4;k++){const y=H-pb-(H-pb-pt)*k/4;g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#1b2a40"/><text x="'+(pl-4)+'" y="'+(y+3)+'" font-size="9" fill="#7d91aa" text-anchor="end">'+pmN(mx*k/4)+'</text>'}
-  MESN.forEach((m,i)=>{const x=pl+i*bw+bw*0.15,w=bw*0.7,r=by.get(i+1);let y=H-pb;const comp=pmAno+'-'+String(i+1).padStart(2,'0');
+/* ================= Definições por menu ================= */
+const C=(h,v,f,sum=true)=>({h,v,f,sum});
+const FMT={n:v=>pmN(v),h:v=>v?pmH(v):'·',hh:v=>v==null?'·':pmHH(v),r:v=>v?pmR(v):'·',r2:v=>pmR2(v),p:v=>pmP(v),t:v=>pmEsc(v),d:v=>v?pmN(v):'·'};
+/* colunas de pessoas por menu */
+const PCOLS={
+  geral:[C('Faltas (dias)',p=>p.fD+p.fbD,'d'),C('Atrasos',p=>p.aM,'h'),C('Atestados',p=>p.tE,'d'),C('Atest. dias',p=>p.tD,'d'),C('Afast. dias',p=>p.xD,'d'),C('Horas perdidas',p=>p.perd,'h'),C('R$ perdido',p=>p.perdR,'r'),C('Absent.',p=>p.prev?p.perd/p.prev:0,'p',false),C('Banco fim',p=>p.sdF,'hh',false)],
+  fa:[C('Faltas desc. (dias)',p=>p.fD,'d'),C('Faltas h',p=>p.fM,'h'),C('Falta no banco (dias)',p=>p.fbD,'d'),C('Atrasos (dias)',p=>p.aD,'d'),C('Atrasos h',p=>p.aM,'h'),C('R$ faltas',p=>p.fR+p.fbR,'r'),C('R$ atrasos',p=>p.aR,'r'),C('R$ total',p=>p.fR+p.fbR+p.aR,'r')],
+  atest:[C('Atestados',p=>p.tE,'d'),C('Dias',p=>p.tD,'d'),C('Atest. de horas',p=>p.tP,'d'),C('Horas',p=>p.tM,'h'),C('Valor',p=>p.tR,'r'),C('Meses',p=>p.meses.length,'n',false)],
+  afast:[C('Tipo',p=>AFN[p.xT]||'','t',false),C('Dias afastado',p=>p.xD,'d'),C('Valor (sal÷30×dias)',p=>p.xR,'r'),C('Meses',p=>p.meses.length,'n',false)],
+  banco:[C('Saldo início',p=>p.saI,'hh'),C('Saldo fim',p=>p.sdF,'hh'),C('Variação',p=>(p.sdF??0)-(p.saI??0),'hh'),C('Fim em R$',p=>p.sdFR,'r'),C('Valor-hora',p=>p.vh,'r2',false)]};
+PCOLS.pessoas=[C('Faltas (dias)',p=>p.fD+p.fbD,'d'),C('Atrasos',p=>p.aM,'h'),C('Atestados',p=>p.tE,'d'),C('Atest. dias',p=>p.tD,'d'),C('Afast. dias',p=>p.xD,'d'),C('Férias dias',p=>p.feD,'d'),C('R$ perdido',p=>p.perdR,'r'),C('R$ afastado',p=>p.xR,'r'),C('Absent.',p=>p.prev?p.perd/p.prev:0,'p',false),C('Banco fim',p=>p.sdF,'hh',false),C('Banco R$',p=>p.sdFR,'r')];
+/* colunas de grupo (mês, loja, regional) a partir do total T */
+const GCOLS={
+  geral:[C('Colab.',T=>T.pessoas,'n'),C('Faltas dias',T=>T.falta.d+T.falta.b.d,'n'),C('Atrasos',T=>T.atraso.m,'h'),C('Atestados',T=>T.atest.ep,'n'),C('Afastados',T=>T.afast.p,'n'),C('Horas perdidas',T=>T.perd,'h'),C('R$ perdido',T=>T.perdR,'r'),C('R$ afastados',T=>T.afast.R,'r'),C('Absent.',T=>T.abs,'p'),C('Banco neg. R$',T=>T.banco.fim.neg.R,'r')],
+  fa:[C('Colab.',T=>T.pessoas,'n'),C('Faltas p.',T=>T.falta.p,'n'),C('Faltas dias',T=>T.falta.d,'n'),C('Faltas h',T=>T.falta.m,'h'),C('No banco dias',T=>T.falta.b.d,'n'),C('Atrasos p.',T=>T.atraso.p,'n'),C('Atrasos dias',T=>T.atraso.d,'n'),C('Atrasos h',T=>T.atraso.m,'h'),C('R$ faltas',T=>T.falta.R+T.falta.b.R,'r'),C('R$ atrasos',T=>T.atraso.R,'r')],
+  atest:[C('Quadro',T=>T.pessoas,'n'),C('Com atestado',T=>T.atest.p,'n'),C('% quadro',T=>T.pessoas?T.atest.p/T.pessoas:0,'p'),C('Atestados',T=>T.atest.ep,'n'),C('3 ou mais',T=>T.atest.reinc,'n'),C('Dias',T=>T.atest.d,'n'),C('Horas',T=>T.atest.m,'h'),C('Valor',T=>T.atest.R,'r')],
+  afast:[C('Colab.',T=>T.pessoas,'n'),C('Afastados',T=>T.afast.p,'n'),C('INSS',T=>T.afast.t.INSS.p,'n'),C('Acidente',T=>T.afast.t.ACID.p,'n'),C('Matern.',T=>T.afast.t.MAT.p,'n'),C('Dias',T=>T.afast.d,'n'),C('Valor',T=>T.afast.R,'r'),C('% quadro',T=>T.pessoas?T.afast.p/T.pessoas:0,'p')],
+  banco:[C('Colab.',T=>T.banco.com,'n'),C('Negativos',T=>T.banco.fim.neg.p,'n'),C('Negativo h',T=>T.banco.fim.neg.h,'hh'),C('Negativo R$',T=>T.banco.fim.neg.R,'r'),C('Positivos',T=>T.banco.fim.pos.p,'n'),C('Positivo h',T=>T.banco.fim.pos.h,'hh'),C('Positivo R$',T=>T.banco.fim.pos.R,'r'),C('Líquido R$',T=>T.banco.fim.neg.R+T.banco.fim.pos.R,'r')]};
+GCOLS.pessoas=GCOLS.geral;
+const PSORT={geral:p=>p.perdR,fa:p=>p.fR+p.fbR+p.aR,atest:p=>p.tE*1e6+p.tR,afast:p=>p.xD,banco:p=>-(p.sdFR||0),pessoas:p=>p.perdR+p.xR};
+const PFILT={geral:p=>p.perd>0||p.xD>0,fa:p=>p.fD+p.fbD+p.aD>0||p.fM>0,atest:p=>p.tE>0,afast:p=>p.xD>0,banco:p=>p.sdF!=null&&Math.abs(p.sdF)>0.005,pessoas:()=>true};
+const MENU_T={geral:'Visão geral',fa:'Faltas e atrasos',atest:'Atestados',afast:'Afastados',banco:'Banco de horas',pessoas:'Colaboradores'};
+
+/* cards por menu */
+function pmCardDefs(m){const T=pmV.T,q=T.pessoas||1,fimL='posição de '+pmBR(pmV.fim);
+  const fal={k:'falta',c:'#ff526b',t:'Faltas'+(pmView==='ano'?' no ano':' no mês'),v:pmN(T.falta.d+T.falta.b.d),u:'dias',fv:T=>T.falta.d+T.falta.b.d,kv:[['Valor',pmR(T.falta.R+T.falta.b.R)],['Horas',pmH(T.falta.m+T.falta.b.m)],['Pessoas',pmN(T.falta.p+T.falta.b.p)]],p:pmN(T.falta.d)+' dia(s) para desconto (FALT) · '+pmN(T.falta.b.d)+' dia(s) inteiros lançados no banco'};
+  const atr={k:'atraso',c:'#f3ad38',t:'Atrasos e saídas antecipadas',v:pmN(T.atraso.m/60),u:'horas',fv:T=>T.atraso.m,kv:[['Valor',pmR(T.atraso.R)],['Dias',pmN(T.atraso.d)],['Pessoas',pmN(T.atraso.p)]],p:'dias com mais de '+PM.TOL+' min a menos · média '+pmN(T.atraso.d?T.atraso.m/T.atraso.d:0)+' min/dia'};
+  const ate={k:'atest',c:'#38bdf8',t:'Atestados entregues',v:pmN(T.atest.ep),u:'atestados',fv:T=>T.atest.ep,kv:[['Valor',pmR(T.atest.R)],['Dias',pmN(T.atest.d)],['Pessoas',pmN(T.atest.p)]],p:pmH(T.atest.m)+' abonadas · '+pmN(T.atest.parc)+' atestado(s) de horas · média '+pmN(T.atest.p?T.atest.ep/T.atest.p:0,2)+' por pessoa'};
+  const afa={k:'afast',c:'#a78bfa',t:'Afastados',v:pmN(T.afast.p),u:'pessoas',fv:T=>T.afast.p,kv:[['Valor',pmR(T.afast.R)],['Dias',pmN(T.afast.d)],['% quadro',pmP(T.afast.p/q)]],p:'INSS '+pmN(T.afast.t.INSS.p)+' · acidente '+pmN(T.afast.t.ACID.p)+' · maternidade '+pmN(T.afast.t.MAT.p)};
+  const neg={k:'neg',c:'#ff526b',t:'Banco de horas negativo',v:pmR(-T.banco.fim.neg.R),fv:T=>-T.banco.fim.neg.R,ini:T=>-T.banco.ini.neg.R,kv:[['Horas',pmHH(T.banco.fim.neg.h)],['Pessoas',pmN(T.banco.fim.neg.p)],['Início',pmR(-T.banco.ini.neg.R)]],p:'funcionários devem à empresa · '+fimL,foot:fimL};
+  const pos={k:'pos',c:'#18b982',t:'Banco de horas positivo',v:pmR(T.banco.fim.pos.R),fv:T=>T.banco.fim.pos.R,ini:T=>T.banco.ini.pos.R,kv:[['Horas',pmHH(T.banco.fim.pos.h)],['Pessoas',pmN(T.banco.fim.pos.p)],['Início',pmR(T.banco.ini.pos.R)]],p:'empresa deve aos funcionários (hora normal) · '+fimL,foot:fimL};
+  const abs={k:'abs',c:'#18b982',t:'Absenteísmo',v:pmP(T.abs),fv:T=>T.abs,kv:[['Valor perdido',pmR(T.perdR)],['Horas perdidas',pmH(T.perd)],['Previstas',pmH(T.prev)]],p:'faltas + atrasos + atestados ÷ horas previstas'};
+  if(m==='geral')return [fal,atr,ate,afa,neg,abs];
+  if(m==='fa')return [{...fal,k:'faltaD',t:'Faltas para desconto (FALT)',v:pmN(T.falta.d),fv:T=>T.falta.d,kv:[['Valor',pmR(T.falta.R)],['Horas',pmH(T.falta.m)],['Pessoas',pmN(T.falta.p)]],p:'dias com verba FALT / FALT ADV no espelho'},
+    {...fal,k:'faltaB',c:'#b3263c',t:'Faltas lançadas no banco',v:pmN(T.falta.b.d),fv:T=>T.falta.b.d,kv:[['Valor',pmR(T.falta.b.R)],['Horas',pmH(T.falta.b.m)],['Pessoas',pmN(T.falta.b.p)]],p:'dia inteiro sem batida debitado no banco de horas'},atr,
+    {k:'atrasoP',c:'#f3ad38',t:'Pessoas com atraso',v:pmN(T.atraso.p),u:'pessoas',fv:T=>T.atraso.p,kv:[['% quadro',pmP(T.atraso.p/q)],['Dias',pmN(T.atraso.d)],['Média/pessoa',pmH(T.atraso.p?T.atraso.m/T.atraso.p:0)]],p:'pelo menos 1 dia com mais de '+PM.TOL+' min a menos'}];
+  if(m==='atest')return [{k:'atestP',c:'#ff526b',t:'Com atestado',v:pmN(T.atest.p),u:'pessoas',fv:T=>T.atest.p,kv:[['Valor',pmR(T.atest.R)],['Horas',pmH(T.atest.m)],['% quadro',pmP(T.atest.p/q)]],p:'quadro do espelho: '+pmN(T.pessoas)},ate,
+    {k:'reinc',c:'#ff526b',t:'3 ou mais atestados',v:pmN(T.atest.reinc),u:'pessoas',fv:T=>T.atest.reinc,kv:[['Valor',pmR(T.atest.reincR)],['Horas',pmH(T.atest.reincM)],['% c/ atestado',pmP(T.atest.p?T.atest.reinc/T.atest.p:0)]],p:'reincidentes para acompanhar'},
+    {k:'semAt',c:'#18b982',t:'Sem nenhum atestado',v:pmN(T.pessoas-T.atest.p),u:'pessoas',fv:T=>T.pessoas-T.atest.p,lb:false,kv:[['Valor','—'],['Horas','—'],['% quadro',pmP((T.pessoas-T.atest.p)/q)]],p:'quadro do espelho'}];
+  if(m==='afast')return ['INSS','ACID','MAT'].map(k=>({k:'afast'+k,c:AFC[k],t:AFN[k],v:pmN(T.afast.t[k].p),u:'pessoas',fv:T=>T.afast.t[k].p,kv:[['Valor',pmR(T.afast.t[k].R)],['Dias',pmN(T.afast.t[k].d)],['% quadro',pmP(T.afast.t[k].p/q)]],p:'dias afastados no período'})).concat([{...afa,t:'Total de afastados',p:pmN(T.afast.inteiro)+' afastado(s) o período inteiro · '+pmN(T.ferias.p)+' com férias (fora da conta)'}]);
+  if(m==='banco'){const vn=T.banco.fim.neg.h-T.banco.ini.neg.h;return [neg,pos,
+    {k:'liq',c:'#3b82f6',t:'Saldo líquido do banco',v:pmR(T.banco.fim.neg.R+T.banco.fim.pos.R),fv:T=>T.banco.fim.neg.R+T.banco.fim.pos.R,ini:T=>T.banco.ini.neg.R+T.banco.ini.pos.R,kv:[['Horas',pmHH(T.banco.fim.neg.h+T.banco.fim.pos.h)],['Com banco',pmN(T.banco.com)],['Início',pmR(T.banco.ini.neg.R+T.banco.ini.pos.R)]],p:(T.banco.fim.neg.R+T.banco.fim.pos.R>=0?'a favor dos funcionários':'a favor da empresa')+' · '+fimL,foot:fimL},
+    {k:'varNeg',c:vn<0?'#ff526b':'#18b982',t:'Saldo negativo: variação no período',v:(vn>=0?'▼ ':'▲ ')+pmN(Math.abs(vn),1)+'h',fv:T=>T.banco.ini.neg.h-T.banco.fim.neg.h,kv:[['Início',pmHH(T.banco.ini.neg.h)],['Fim',pmHH(T.banco.fim.neg.h)],['Var. R$',pmR(-(T.banco.fim.neg.R-T.banco.ini.neg.R))]],p:'de '+pmBR(pmV.ini)+' a '+pmBR(pmV.fim)+' · '+(vn<0?'▲ negativo aumentou':'▼ negativo diminuiu'),foot:'início = saldo anterior (SANT) do 1º mês · fim = SDBH do último'}]}
+  return [fal,atr,ate,afa,neg,pos];
+}
+/* lista de cada card: filtro de pessoas + menu de colunas + regra */
+const PM_REGRA={
+  falta:'Falta = dia com verba FALT ou FALT ADV sem batida (desconto na folha; horas = FALT, igual ao total do AbsisRH) + falta no banco = dia previsto sem batida e sem justificativa debitado inteiro no banco de horas. Valor = horas × salário ÷ 220.',
+  atraso:'Dia com batidas e sem justificativa em que as horas trabalhadas (HRTR) ficaram mais de '+PM.TOL+' min abaixo das previstas (HRPV). Horas = previstas − trabalhadas. Valor = horas × salário ÷ 220.',
+  atest:'Dias = verba ATES (dia inteiro, igual ao AbsisRH); atestado de horas = dia trabalhado com atestado/declaração de algumas horas; horas = ATEH + ABCM. Dias seguidos = 1 atestado entregue. Valor = horas × salário ÷ 220.',
+  afast:'Afastado = ao menos 1 dia com INSS (doença), ACIDENTE (acidente de trabalho) ou LIC MAT (licença-maternidade) no espelho. Valor = salário ÷ 30 × dias afastados (custo bruto do período; o INSS paga a partir do 16º dia).',
+  banco:'Saldo do banco de horas impresso no espelho: início = SANT (saldo anterior) do primeiro mês da visão, fim = SDBH (saldo) do último mês. Valor = horas × salário ÷ 220 (hora normal; se pago como extra, +50%).',
+  abs:'Absenteísmo = (faltas + faltas no banco + atrasos + atestados) ÷ horas previstas (HRPV) dos dias de trabalho; afastamento, férias, folga, repouso e feriado ficam fora.'};
+const CARD_LIST={falta:['fa',p=>p.fD+p.fbD>0||p.fM>0,'falta'],faltaD:['fa',p=>p.fD>0||p.fM>0,'falta'],faltaB:['fa',p=>p.fbD>0,'falta'],atraso:['fa',p=>p.aD>0,'atraso'],atrasoP:['fa',p=>p.aD>0,'atraso'],
+  atest:['atest',p=>p.tE>0,'atest'],atestP:['atest',p=>p.tE>0,'atest'],reinc:['atest',p=>p.tE>=3,'atest'],semAt:['geral',p=>!p.tE,'atest'],
+  afast:['afast',p=>p.xD>0,'afast'],afastINSS:['afast',p=>p.xTs&&p.xTs.INSS,'afast'],afastACID:['afast',p=>p.xTs&&p.xTs.ACID,'afast'],afastMAT:['afast',p=>p.xTs&&p.xTs.MAT,'afast'],
+  neg:['banco',p=>p.sdF<0,'banco'],pos:['banco',p=>p.sdF>0,'banco'],liq:['banco',p=>p.sdF!=null,'banco'],varNeg:['banco',p=>(p.saI<0)||(p.sdF<0),'banco'],abs:['geral',p=>p.perd>0,'abs']};
+function pmCompos(k){const d=CARD_LIST[k]||['geral',()=>true,'abs'];const card=pmCardDefs(pmMenuAt).find(c=>c.k===k)||pmCardDefs('geral').find(c=>c.k===k)||{t:k};
+  pmPeopleModal((card.t||'')+' · '+pmEsc(pmV.label),pmV.ppl.filter(d[1]),d[0],PM_REGRA[d[2]])}
+
+/* ================= Gráficos ================= */
+function pmBars(series,label,opt={}){
+  const W=640,H=230,pl=52,pb=24,pt=18,bw=(W-pl-10)/12,by=new Map(pmV.L.map(x=>[+x.competencia.slice(5,7),pmV.month.get(x.competencia)]));
+  const grouped=!!opt.grouped,vals=m=>{const r=by.get(m);return r?series.map(se=>se.f(r.T)):null};
+  const mx=Math.max(1,...MESN.map((_,i)=>{const v=vals(i+1);return v?(grouped?Math.max(...v.map(Math.abs)):v.reduce((s,x)=>s+x,0)):0}));const sc=(H-pb-pt)/mx;
+  let g='';for(let k=0;k<=4;k++){const y=H-pb-(H-pb-pt)*k/4;g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#1b2a40"/><text x="'+(pl-4)+'" y="'+(y+3)+'" font-size="9" fill="#7d91aa" text-anchor="end">'+(opt.money?pmN(mx*k/4/1000)+' mil':pmN(mx*k/4))+'</text>'}
+  MESN.forEach((m,i)=>{const x=pl+i*bw+bw*0.12,w=bw*0.76,r=by.get(i+1),comp=pmAno+'-'+String(i+1).padStart(2,'0');let y=H-pb;
     g+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" font-size="9.5" fill="'+(pmView===comp?'#9fc3ff':'#8ea2ba')+'" text-anchor="middle" font-weight="'+(pmView===comp?800:500)+'">'+m+'</text>';
-    if(!r)return;
-    series.forEach(se=>{const v=se.f(r.totais),h=v*sc;if(h>0){y-=h;g+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+se.c+'"><title>'+r.rotulo+' · '+se.n+': '+pmN(v,se.d||0)+'</title></rect>'}});
-    g+='<text x="'+(x+w/2)+'" y="'+(y-4)+'" font-size="9" fill="#dbe7f5" text-anchor="middle" font-weight="700">'+label(r)+'</text>';
+    if(!r)return;const v=vals(i+1);let top=H-pb;
+    series.forEach((se,j)=>{const a=Math.abs(v[j]),h=a*sc;if(!(h>0))return;if(grouped){const ww=w/series.length,xx=x+j*ww,yy=H-pb-h;g+='<rect x="'+xx+'" y="'+yy+'" width="'+(ww-1)+'" height="'+h+'" fill="'+se.c+'"><title>'+r.r.rotulo+' · '+se.n+': '+(opt.money?pmR(v[j]):pmN(v[j],1))+'</title></rect>';top=Math.min(top,yy)}else{y-=h;top=y;g+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+se.c+'"><title>'+r.r.rotulo+' · '+se.n+': '+(opt.money?pmR(v[j]):pmN(v[j],1))+'</title></rect>'}});
+    g+='<text x="'+(x+w/2)+'" y="'+(top-4)+'" font-size="8.5" fill="#dbe7f5" text-anchor="middle" font-weight="700">'+label(r.T)+'</text>';
     g+='<rect x="'+(pl+i*bw)+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt)+'" fill="transparent" style="cursor:pointer" onclick="pmSetView(\''+comp+'\')"/>'});
-  pmEl(id).innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img">'+g+'</svg>';
+  return '<div class="pm-leg">'+series.map(s=>'<span><i style="background:'+s.c+'"></i>'+s.n+'</span>').join('')+'</div><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img">'+g+'</svg>';
 }
-function pmRenderCharts(L){
-  pmBars('pmChartH',L,[{n:'Faltas (h)',c:'#ff526b',f:t=>t.falta.min/60,d:1},{n:'Falta no banco (h)',c:'#b3263c',f:t=>t.falta.banco.min/60,d:1},{n:'Atrasos (h)',c:'#f3ad38',f:t=>t.atraso.min/60,d:1},{n:'Atestados (h)',c:'#38bdf8',f:t=>t.atestado.min/60,d:1}],r=>pmP(r.totais.absenteismo));
-  pmBars('pmChartX',L,[{n:'Doença (INSS)',c:AFC.INSS,f:t=>t.afast.tipos.INSS.pessoas},{n:'Acidente de trabalho',c:AFC.ACID,f:t=>t.afast.tipos.ACID.pessoas},{n:'Licença-maternidade',c:AFC.MAT,f:t=>t.afast.tipos.MAT.pessoas}],r=>pmN(r.totais.afast.pessoas));
-}
-
-/* ===== Tabela mês a mês ===== */
-function pmRowCells(t){return [pmN(t.pessoas),pmN(t.falta.pessoas),pmN(t.falta.dias),pmH(t.falta.min),pmN(t.falta.banco.dias),pmN(t.atraso.pessoas),pmN(t.atraso.dias),pmH(t.atraso.min),pmN(t.atestado.pessoas),pmN(t.atestado.episodios),pmN(t.atestado.dias),pmH(t.atestado.min),pmN(t.afast.pessoas),pmN(t.afast.tipos.INSS.pessoas),pmN(t.afast.tipos.ACID.pessoas),pmN(t.afast.tipos.MAT.pessoas),pmN(t.afast.dias),pmN(t.ferias.pessoas),pmP(t.absenteismo)]}
-const PM_HEAD=['Competência','Colab.','Faltas<br>pessoas','Faltas<br>dias','Faltas<br>horas','Falta no<br>banco (dias)','Atrasos<br>pessoas','Atrasos<br>dias','Atrasos<br>horas','Atestados<br>pessoas','Atestados<br>entregues','Atestados<br>dias','Atestados<br>horas','Afastados<br>pessoas','INSS','Acidente','Matern.','Afast.<br>dias','Férias<br>pessoas','Absent.'];
-function pmRenderTable(L,rows){
-  const totRows=L,ppl=pmView==='ano'?pmAgg.ppl:null;
-  let h='<table class="pm-t"><thead><tr>'+PM_HEAD.map(x=>'<th>'+x+'</th>').join('')+'<th></th></tr></thead><tbody>';
-  L.forEach(r=>{h+='<tr class="click'+(pmView===r.competencia?' sel':'')+'" onclick="pmSetView(\''+r.competencia+'\')"><td><b>'+r.rotulo+'</b> <span class="pm-muted">'+pmBR(r.periodo_ini).slice(0,5)+'–'+pmBR(r.periodo_fim).slice(0,5)+'</span></td>'+pmRowCells(r.totais).map(c=>'<td>'+c+'</td>').join('')+'<td><button class="pm-btn" style="padding:3px 7px" title="Excluir este mês da base" onclick="event.stopPropagation();pmDelete(\''+r.competencia+'\')">🗑</button></td></tr>'});
-  const Ty=pmView==='ano'?pmAgg.T:null;
-  if(Ty)h+='<tr class="tot"><td>Acumulado '+pmAno+'</td>'+pmRowCells(Ty).map(c=>'<td>'+c+'</td>').join('')+'<td></td></tr>';
-  else h+='<tr class="tot click" onclick="pmSetView(\'ano\')"><td colspan="21" style="text-align:left">Acumulado do ano: clique em "Acumulado do ano" para somar os '+L.length+' meses (pessoas diferentes no ano)</td></tr>';
-  pmEl('pmTable').innerHTML=h+'</tbody></table>';
+function pmChart(m){
+  const kR=v=>pmN(v/1000,0)+' mil';
+  if(m==='geral'||m==='pessoas')return ['Valor perdido por mês (R$)','Faltas + atrasos + atestados ao valor-hora da folha · rótulo = absenteísmo · clique na barra para abrir o mês',pmBars([{n:'Faltas',c:'#ff526b',f:T=>T.falta.R+T.falta.b.R},{n:'Atrasos',c:'#f3ad38',f:T=>T.atraso.R},{n:'Atestados',c:'#38bdf8',f:T=>T.atest.R}],T=>pmP(T.abs),{money:true})];
+  if(m==='fa')return ['Faltas e atrasos por mês (R$)','rótulo = dias de falta',pmBars([{n:'Faltas (desconto)',c:'#ff526b',f:T=>T.falta.R},{n:'Falta no banco',c:'#b3263c',f:T=>T.falta.b.R},{n:'Atrasos',c:'#f3ad38',f:T=>T.atraso.R}],T=>pmN(T.falta.d+T.falta.b.d)+'d',{money:true})];
+  if(m==='atest')return ['Atestados entregues por mês','barras = atestados · rótulo = valor',pmBars([{n:'1º/2º atestado',c:'#38bdf8',f:T=>T.atest.ep-(T.atest.dist[3].ep+T.atest.dist[4].ep+T.atest.dist[5].ep)},{n:'de quem tem 3 ou mais',c:'#ff526b',f:T=>T.atest.dist[3].ep+T.atest.dist[4].ep+T.atest.dist[5].ep}],T=>kR(T.atest.R))];
+  if(m==='afast')return ['Afastados por mês (pessoas)','rótulo = valor (salário ÷ 30 × dias)',pmBars(['INSS','ACID','MAT'].map(k=>({n:AFN[k],c:AFC[k],f:T=>T.afast.t[k].p})),T=>kR(T.afast.R))];
+  if(m==='banco')return ['Banco de horas no fim de cada mês (R$)','vermelho = funcionários devem · verde = empresa deve · rótulo = saldo líquido',pmBars([{n:'Negativo',c:'#ff526b',f:T=>T.banco.fim.neg.R},{n:'Positivo',c:'#18b982',f:T=>T.banco.fim.pos.R}],T=>kR(T.banco.fim.neg.R+T.banco.fim.pos.R),{money:true,grouped:true})];
 }
 
-/* ===== Lojas e regionais ===== */
-function pmRegDe(p){if(!p.lj)return 'CD / Escritório';return (pmReg&&pmReg.get(p.lj))||'Sem regional na Base Mãe'}
-function pmGroup(key){const G=new Map();pmAgg.ppl.forEach(p=>{const k=key(p);let g=G.get(k);if(!g){g={k,n:0,prev:0,perd:0,fD:0,aM:0,tD:0,x:0,ppl:[]};G.set(k,g)}g.n++;g.prev+=p.prev;g.perd+=p.perd;g.fD+=p.fD+p.fbD;g.aM+=p.aM;g.tD+=p.tD;if(p.xD)g.x++;g.ppl.push(p)});return [...G.values()].sort((a,b)=>b.perd-a.perd)}
-function pmGroupTable(G,lim,kind){
-  const tot=G.reduce((s,g)=>({n:s.n+g.n,prev:s.prev+g.prev,perd:s.perd+g.perd,fD:s.fD+g.fD,aM:s.aM+g.aM,tD:s.tD+g.tD,x:s.x+g.x}),{n:0,prev:0,perd:0,fD:0,aM:0,tD:0,x:0});
-  let h='<table class="pm-t"><thead><tr><th>'+(kind==='loja'?'Loja / lotação':'Regional')+'</th><th>Colab.</th><th>Horas perdidas</th><th>Absent.</th><th>Faltas dias</th><th>Atrasos h</th><th>Atest. dias</th><th>Afast.</th></tr></thead><tbody>';
-  G.slice(0,lim).forEach((g,i)=>{h+='<tr class="click" onclick="pmGroupOpen(\''+kind+'\','+i+')"><td class="l">'+pmEsc(g.k)+'</td><td>'+pmN(g.n)+'</td><td><b>'+pmH(g.perd)+'</b></td><td class="'+(g.prev&&g.perd/g.prev>(tot.prev?tot.perd/tot.prev:0)?'pm-red':'pm-green')+'">'+pmP(g.prev?g.perd/g.prev:0)+'</td><td>'+pmN(g.fD)+'</td><td>'+pmH(g.aM)+'</td><td>'+pmN(g.tD)+'</td><td>'+pmN(g.x)+'</td></tr>'});
-  if(G.length>lim)h+='<tr><td class="l pm-muted" colspan="8">+ '+(G.length-lim)+' outras (no Excel)</td></tr>';
-  h+='<tr class="tot"><td>Total '+(G.length>lim?'(todas)':'')+'</td><td>'+pmN(tot.n)+'</td><td>'+pmH(tot.perd)+'</td><td>'+pmP(tot.prev?tot.perd/tot.prev:0)+'</td><td>'+pmN(tot.fD)+'</td><td>'+pmH(tot.aM)+'</td><td>'+pmN(tot.tD)+'</td><td>'+pmN(tot.x)+'</td></tr>';
+/* ================= Tabelas ================= */
+function pmGTable(cols,rows,tot,onclickFn,firstH,sel){
+  let h='<table class="pm-t"><thead><tr><th>'+firstH+'</th>'+cols.map(c=>'<th>'+c.h+'</th>').join('')+'</tr></thead><tbody>';
+  rows.forEach((r,i)=>{h+='<tr class="'+(onclickFn?'click':'')+(sel&&sel(r)?' sel':'')+'"'+(onclickFn?' onclick="'+onclickFn(r,i)+'"':'')+'><td class="l">'+r.k+'</td>'+cols.map(c=>'<td>'+FMT[c.f](c.v(r.T))+'</td>').join('')+'</tr>'});
+  if(tot)h+='<tr class="tot"><td>'+tot.k+'</td>'+cols.map(c=>'<td>'+FMT[c.f](c.v(tot.T))+'</td>').join('')+'</tr>';
   return h+'</tbody></table>';
 }
 let pmGL=[],pmGR=[];
-function pmRenderLojas(){
-  pmGL=pmGroup(p=>p.lj?String(p.lt||p.lj):'CD / Escritório · '+(p.lt||'sem lotação'));pmGR=pmGroup(pmRegDe);
-  const lojas=pmGL.filter(g=>!/^CD \/ Escrit/.test(g.k));
-  pmEl('pmLojaT').textContent='15 lojas com mais horas perdidas ('+pmN(lojas.length)+' lojas)';
-  pmEl('pmLojas').innerHTML=pmGroupTable(pmGL,15,'loja');
-  pmEl('pmRegs').innerHTML=pmGroupTable(pmGR,99,'reg');
+function pmGroups(){
+  const G=(key)=>{const M=new Map();pmV.ppl.forEach(p=>{const k=key(p);(M.get(k)||M.set(k,[]).get(k)).push(p)});return [...M.entries()].map(([k,ppl])=>({k:pmEsc(k),ppl,T:pmTot(ppl)}))};
+  pmGL=G(p=>p.lj?String(p.lt||p.lj):'CD / Escritório · '+(p.lt||'sem lotação'));pmGR=G(pmRegDe);
 }
-function pmGroupOpen(kind,i){const g=(kind==='loja'?pmGL:pmGR)[i];pmPeopleModal(pmEsc(g.k)+' · '+pmEsc(pmAgg.label),g.ppl,'perd','Colaboradores de '+pmEsc(g.k)+' na visão aberta; total = linha da tabela.')}
+function pmGSort(m){return {geral:g=>g.T.perdR,pessoas:g=>g.T.perdR,fa:g=>g.T.falta.R+g.T.falta.b.R+g.T.atraso.R,atest:g=>g.T.atest.R,afast:g=>g.T.afast.R,banco:g=>-g.T.banco.fim.neg.R}[m]}
+function pmGroupOpen(kind,i){const g=(kind==='loja'?pmGL:pmGR)[i];pmPeopleModal(g.k+' · '+pmEsc(pmV.label),g.ppl,pmMenuAt==='pessoas'?'geral':pmMenuAt,'Colaboradores do grupo na visão aberta; total = linha da tabela.')}
 
-/* ===== Composição dos cards ===== */
-const PM_COLS={
-  f:{t:'Faltas',f:p=>p.fD+p.fbD+p.fM+p.fbM,s:p=>p.fD+p.fbD+(p.fM+p.fbM)/1e4,cols:p=>[pmN(p.fD),pmH(p.fM),pmN(p.fbD),pmH(p.fbM)],h:['Faltas p/ desconto (dias)','Horas','Falta no banco (dias)','Horas banco'],tot:L=>[pmN(L.reduce((s,p)=>s+p.fD,0)),pmH(L.reduce((s,p)=>s+p.fM,0)),pmN(L.reduce((s,p)=>s+p.fbD,0)),pmH(L.reduce((s,p)=>s+p.fbM,0))],
-     regra:'Falta = dia com verba FALT ou marcação FALT ADV no espelho (vai para desconto na folha). Falta no banco = dia com horas previstas, sem nenhuma batida e sem justificativa, debitado inteiro no banco de horas. Horas = verba FALT (igual ao total do AbsisRH).'},
-  a:{t:'Atrasos e saídas antecipadas',f:p=>p.aD,s:p=>p.aM,cols:p=>[pmN(p.aD),pmH(p.aM)],h:['Dias','Horas a menos'],tot:L=>[pmN(L.reduce((s,p)=>s+p.aD,0)),pmH(L.reduce((s,p)=>s+p.aM,0))],
-     regra:'Dia com batidas e sem justificativa em que as horas trabalhadas (HRTR) ficaram mais de '+PM.TOL+' min abaixo das previstas (HRPV). Horas = previstas − trabalhadas (o dia inteiro do atraso, não só o que passou da tolerância).'},
-  t:{t:'Atestados',f:p=>p.tD+p.tP,s:p=>p.tD,cols:p=>[pmN(p.tE),pmN(p.tD),pmN(p.tP),pmH(p.tM)],h:['Atestados','Dias','Atest. de horas','Horas'],tot:L=>[pmN(L.reduce((s,p)=>s+p.tE,0)),pmN(L.reduce((s,p)=>s+p.tD,0)),pmN(L.reduce((s,p)=>s+p.tP,0)),pmH(L.reduce((s,p)=>s+p.tM,0))],
-     regra:'Dias = verba ATES do AbsisRH (dia inteiro, dias corridos). Atestado de horas = dia trabalhado com atestado/declaração/comparecimento médico de algumas horas. Horas = ATEH + ABCM. Dias seguidos de atestado contam como 1 atestado entregue.'},
-  x:{t:'Afastados',f:p=>p.xD,s:p=>p.xD,cols:p=>[PM.AFAST[p.xT]||'',pmN(p.xD)],h:['Tipo','Dias afastado'],tot:L=>['',pmN(L.reduce((s,p)=>s+p.xD,0))],
-     regra:'Afastado = ao menos 1 dia com marcação INSS (doença), ACIDENTE (acidente de trabalho) ou LIC MAT (licença-maternidade) no espelho. Tipo = o de mais dias. No acumulado, cada pessoa conta uma vez.'},
-  abs:{t:'Absenteísmo',f:p=>p.perd,s:p=>p.perd,cols:p=>[pmH(p.prev),pmH(p.perd),pmP(p.prev?p.perd/p.prev:0)],h:['Horas previstas','Horas perdidas','Absent.'],tot:L=>{const a=L.reduce((s,p)=>s+p.prev,0),b=L.reduce((s,p)=>s+p.perd,0);return [pmH(a),pmH(b),pmP(a?b/a:0)]},
-     regra:'Absenteísmo = horas perdidas (faltas + faltas no banco + atrasos + atestados) ÷ horas previstas (HRPV) dos dias de trabalho; dias de afastamento, férias, folga, repouso e feriado ficam fora das duas contas.'}};
-function pmCompos(k){const C=PM_COLS[k];pmPeopleModal(C.t+' · '+pmEsc(pmAgg.label),pmAgg.ppl.filter(p=>C.f(p)>0),k,C.regra)}
-function pmPeopleModal(title,L,k,regra){
-  const C=PM_COLS[k]||PM_COLS.abs,S=[...L].sort((a,b)=>(C.s(b)-C.s(a))||a.n.localeCompare(b.n));pmModalRows={title,L:S,C};
-  let h='<button class="pm-btn pm-x" onclick="pmClose()">Fechar ✕</button><h2>'+title+'</h2><div class="pm-muted" style="font-size:11px">'+pmN(S.length)+' colaborador(es) · '+pmEsc(pmEl('pmBase').textContent)+'</div>'+(regra?'<div class="pm-formula"><b>De onde vem:</b> '+regra+' Fonte: espelho de ponto do AbsisRH (PDF) gravado no histórico mensal.</div>':'')+
-   '<div style="margin:6px 0"><button class="pm-btn" onclick="pmExcelModal()">Excel desta lista</button></div><div style="max-height:62vh;overflow:auto"><table class="pm-t"><thead><tr><th>Colaborador</th><th>Matrícula</th><th>Loja / lotação</th><th>Cargo</th>'+C.h.map(x=>'<th>'+x+'</th>').join('')+'<th>Meses</th></tr></thead><tbody>';
-  S.forEach(p=>{h+='<tr class="click" onclick="pmPerson(\''+pmEsc(p.c||p.n)+'\')"><td class="l"><b>'+pmEsc(p.n)+'</b></td><td>'+pmEsc(p.c)+'</td><td class="l">'+pmEsc(p.lt)+'</td><td class="l">'+pmEsc(p.cg)+'</td>'+C.cols(p).map(c=>'<td>'+c+'</td>').join('')+'<td>'+p.meses.length+'</td></tr>'});
-  h+='<tr class="tot"><td colspan="4">Total ('+pmN(S.length)+')</td>'+C.tot(S).map(c=>'<td>'+c+'</td>').join('')+'<td></td></tr></tbody></table></div>';
-  pmOpen(h);
+function pmPeopleTable(L,m,lim,showLoja=true){
+  const cols=PCOLS[m]||PCOLS.geral;
+  let h='<table class="pm-t"><thead><tr><th>Colaborador</th>'+(showLoja?'<th>Loja / lotação</th><th>Cargo</th>':'')+cols.map(c=>'<th>'+c.h+'</th>').join('')+'</tr></thead><tbody>';
+  L.slice(0,lim).forEach(p=>{h+='<tr class="click" onclick="pmPerson(\''+pmEsc(p.c||p.n)+'\')"><td class="l"><b>'+pmEsc(p.n)+'</b> <span class="pm-muted">'+pmEsc(p.c)+'</span>'+(p.est>=2?' <span class="pm-amber" title="valor-hora estimado (sem salário na folha)">≈</span>':'')+'</td>'+(showLoja?'<td class="l">'+pmEsc(p.lt)+'</td><td class="l">'+pmEsc(p.cg)+'</td>':'')+cols.map(c=>{const v=c.v(p);return '<td'+(c.f==='hh'&&v!=null?' class="'+(v<0?'pm-red':v>0?'pm-green':'')+'"':'')+'>'+FMT[c.f](v)+'</td>'}).join('')+'</tr>'});
+  if(L.length>lim)h+='<tr><td class="l pm-muted" colspan="'+(cols.length+3)+'">+ '+pmN(L.length-lim)+' — refine a busca, abra um card ou use o Excel</td></tr>';
+  h+='<tr class="tot"><td>Total ('+pmN(L.length)+')</td>'+(showLoja?'<td></td><td></td>':'')+cols.map(c=>'<td>'+(c.sum?FMT[c.f](L.reduce((s,p)=>s+(+c.v(p)||0),0)):'')+'</td>').join('')+'</tr>';
+  return h+'</tbody></table>';
+}
+function pmPeopleModal(title,L,m,regra){
+  const S=[...L].sort((a,b)=>(PSORT[m](b)-PSORT[m](a))||a.n.localeCompare(b.n));pmModalRows={title,L:S,m};
+  pmOpen('<button class="pm-btn pm-x" onclick="pmClose()">Fechar ✕</button><h2>'+title+'</h2><div class="pm-muted" style="font-size:11px">'+pmN(S.length)+' colaborador(es) · '+pmEsc(pmEl('pmBase').textContent)+'</div>'+(regra?'<div class="pm-formula"><b>De onde vem:</b> '+regra+' Fonte: espelho de ponto do AbsisRH + salário da folha do mês.</div>':'')+
+   '<div style="margin:6px 0;display:flex;gap:6px"><button class="pm-btn" onclick="pmExcelModal()">Excel desta lista</button><button class="pm-btn" onclick="pmPrintModal()">Imprimir / PDF</button></div><div style="max-height:62vh;overflow:auto">'+pmPeopleTable(S,m,5000)+'</div>');
 }
 
-/* ===== Colaboradores ===== */
-function pmRenderPeople(){
-  if(!pmAgg)return;const q=(pmEl('pmBusca').value||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/\s+/).filter(Boolean);
-  const o=pmEl('pmOrd').value,key={perd:p=>p.perd,f:p=>p.fD+p.fbD+(p.fM+p.fbM)/1e4,a:p=>p.aM,t:p=>p.tD,x:p=>p.xD}[o];
-  let L=pmAgg.ppl.filter(p=>{if(!q.length)return p.perd>0||p.xD>0;const s=(p.n+' '+p.c+' '+p.lt+' '+p.cg+' '+pmRegDe(p)).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');return q.every(w=>s.includes(w))});
-  L.sort(o==='n'?(a,b)=>a.n.localeCompare(b.n):(a,b)=>key(b)-key(a)||a.n.localeCompare(b.n));
-  pmEl('pmPeopleN').textContent=pmN(L.length)+' colaborador(es)'+(q.length?'':' com ocorrência')+(L.length>300?' · mostrando 300 (refine a busca ou use o Excel)':'');
-  let h='<table class="pm-t"><thead><tr><th>Colaborador</th><th>Loja / lotação</th><th>Cargo</th><th>Faltas dias</th><th>Atrasos h</th><th>Atest. dias</th><th>Atest. horas</th><th>Afast. dias</th><th>Horas perdidas</th><th>Absent.</th><th>Banco (último)</th></tr></thead><tbody>';
-  L.slice(0,300).forEach(p=>{h+='<tr class="click" onclick="pmPerson(\''+pmEsc(p.c||p.n)+'\')"><td class="l"><b>'+pmEsc(p.n)+'</b> <span class="pm-muted">'+pmEsc(p.c)+'</span></td><td class="l">'+pmEsc(p.lt)+'</td><td class="l">'+pmEsc(p.cg)+'</td><td>'+(p.fD+p.fbD?'<b class="pm-red">'+pmN(p.fD+p.fbD)+'</b>':'·')+'</td><td>'+(p.aM?pmH(p.aM):'·')+'</td><td>'+(p.tD?pmN(p.tD):'·')+'</td><td>'+(p.tM?pmH(p.tM):'·')+'</td><td>'+(p.xD?'<span style="color:'+AFC[p.xT]+'">'+pmN(p.xD)+' '+(p.xT==='MAT'?'mat.':p.xT==='ACID'?'acid.':'INSS')+'</span>':'·')+'</td><td><b>'+pmH(p.perd)+'</b></td><td>'+pmP(p.prev?p.perd/p.prev:0)+'</td><td class="'+(p.sd<0?'pm-red':'pm-green')+'">'+(p.sd==null?'·':pmN(p.sd,2)+'h')+'</td></tr>'});
-  pmEl('pmPeople').innerHTML=h+'</tbody></table>';
+/* ================= Render de cada menu ================= */
+function pmDistTable(T){
+  const lab=['Nenhum','1 atestado','2 atestados','3 atestados','4 atestados','5 ou mais'],mx=Math.max(1,...T.atest.dist.map(b=>b.p));
+  let h='<table class="pm-t"><thead><tr><th>Atestados no período</th><th>Pessoas</th><th>% do quadro</th><th>Atestados</th><th>Dias</th><th>Horas</th><th>Valor</th></tr></thead><tbody>';
+  T.atest.dist.forEach((b,i)=>{h+='<tr class="click" onclick="pmDistOpen('+i+')"><td class="l">'+lab[i]+'</td><td>'+pmN(b.p)+'<span class="pm-bar" style="width:'+Math.round(70*b.p/mx)+'px;background:'+(i?'#ff526b':'#18b982')+'"></span></td><td>'+pmP(T.pessoas?b.p/T.pessoas:0)+'</td><td>'+pmN(b.ep)+'</td><td>'+pmN(b.d)+'</td><td>'+pmH(b.m)+'</td><td>'+pmR(b.R)+'</td></tr>'});
+  h+='<tr class="tot"><td>Total</td><td>'+pmN(T.pessoas)+'</td><td>100%</td><td>'+pmN(T.atest.ep)+'</td><td>'+pmN(T.atest.d)+'</td><td>'+pmH(T.atest.m)+'</td><td>'+pmR(T.atest.R)+'</td></tr>';
+  return h+'</tbody></table>';
 }
+function pmDistOpen(i){const lab=['sem nenhum atestado','com 1 atestado','com 2 atestados','com 3 atestados','com 4 atestados','com 5 ou mais atestados'];pmPeopleModal('Colaboradores '+lab[i]+' · '+pmEsc(pmV.label),pmV.ppl.filter(p=>Math.min(p.tE,5)===i),'atest',PM_REGRA.atest)}
+function pmRenderMenu(){
+  if(!pmV)return;const m=pmMenuAt,V=pmV;pmGroups();
+  const gc=GCOLS[m]||GCOLS.geral,srt=pmGSort(m);
+  const mrows=V.L.map(r=>({k:'<b>'+r.rotulo+'</b> <span class="pm-muted">'+pmBR(r.periodo_ini).slice(0,5)+'–'+pmBR(r.periodo_fim).slice(0,5)+'</span>',T:V.month.get(r.competencia).T,comp:r.competencia}));
+  const yT=pmView==='ano'?V.T:pmTot(pmAgg(V.L.map(r=>[r.competencia,pmDados.get(r.competencia)])).filter(pmFilterFn(V.P)));
+  const [ct,cn,svg]=pmChart(m==='pessoas'?'geral':m);
+  let h=pmCards(pmCardDefs(m==='pessoas'?'geral':m));
+  h+='<div class="pm-grid2"><div class="pm-box"><h3>'+ct+'</h3><div class="pm-note">'+cn+'</div>'+svg+'</div>';
+  if(m==='atest')h+='<div class="pm-box"><h3>Atestados por colaborador</h3><div class="pm-note">Quantos atestados cada pessoa entregou no período ('+pmEsc(V.label)+') · clique para ver as pessoas</div>'+pmDistTable(V.T)+'</div>';
+  else h+='<div class="pm-box"><h3>Por regional</h3><div class="pm-note">Regional oficial da Base Mãe · sem número de loja = CD / Escritório · soma = total</div>'+pmGTable(gc.slice(0,6),pmGR.sort((a,b)=>srt(b)-srt(a)),{k:'Total',T:V.T},(r,i)=>'pmGroupOpen(\'reg\','+i+')','Regional')+'</div>';
+  h+='</div>';
+  if(m==='pessoas'){
+    const L=V.ppl.filter(V.q?()=>true:PFILT.pessoas).sort((a,b)=>PSORT.pessoas(b)-PSORT.pessoas(a)||a.n.localeCompare(b.n));
+    h+='<div class="pm-box"><h3>Colaboradores · '+pmEsc(V.label)+'</h3><div class="pm-note">Todos os colaboradores do espelho na visão (use a busca inteligente acima para filtrar) · clique para o histórico mês a mês, valores e a página original do espelho</div><div style="max-height:680px;overflow:auto">'+pmPeopleTable(L,'pessoas',400)+'</div></div>';
+    pmEl('pmContent').innerHTML=h;return}
+  h+='<div class="pm-box"><h3>'+MENU_T[m]+' mês a mês</h3><div class="pm-note">Cada linha é um mês carregado'+(V.q?' (com o filtro da busca)':'')+' · última linha = acumulado do ano (pessoas = pessoas diferentes no ano) · clique para abrir o mês</div>'+pmGTable(gc,mrows,{k:'Acumulado '+pmAno,T:yT},r=>'pmSetView(\''+r.comp+'\')','Competência',r=>r.comp===pmView)+'</div>';
+  if(m==='atest')h+='<div class="pm-box"><h3>Atestados por regional</h3><div class="pm-note">% = sobre o quadro do espelho da regional · soma = total</div>'+pmGTable(gc,pmGR.sort((a,b)=>srt(b)-srt(a)),{k:'Total',T:V.T},(r,i)=>'pmGroupOpen(\'reg\','+i+')','Regional')+'</div>';
+  const lojas=pmGL.sort((a,b)=>srt(b)-srt(a));
+  h+='<div class="pm-box"><h3>Lojas e departamentos ('+pmN(lojas.length)+')</h3><div class="pm-note">Ordenado pelo valor · clique para ver as pessoas · soma = total</div><div style="max-height:420px;overflow:auto">'+pmGTable(gc,lojas,{k:'Total',T:V.T},(r,i)=>'pmGroupOpen(\'loja\','+i+')','Loja / lotação')+'</div></div>';
+  const L=V.ppl.filter(PFILT[m]).sort((a,b)=>PSORT[m](b)-PSORT[m](a)||a.n.localeCompare(b.n));
+  h+='<div class="pm-box"><h3>Colaboradores · '+MENU_T[m].toLowerCase()+'</h3><div class="pm-note">'+pmN(L.length)+' com ocorrência · ordenado pelo '+(m==='banco'?'maior saldo negativo':'valor')+' · clique para o histórico mês a mês</div><div style="max-height:600px;overflow:auto">'+pmPeopleTable(L,m,300)+'</div></div>';
+  pmEl('pmContent').innerHTML=h;
+}
+
+/* ================= Ficha do colaborador ================= */
 async function pmPerson(key){
   const L=pmDoAno(),hist=[];
-  for(const r of L){const d=await pmDadosDe(r.competencia);const p=d.find(x=>(x.c||x.n)===key);hist.push({r,p})}
-  const any=hist.find(x=>x.p);if(!any){pmToast('Colaborador não encontrado nos meses de '+pmAno);return}
-  const P=any.p;let h='<button class="pm-btn pm-x" onclick="pmClose()">Fechar ✕</button><h2>'+pmEsc(P.n)+'</h2><div class="pm-muted" style="font-size:11px">Matrícula '+pmEsc(P.c)+' · '+pmEsc(P.lt)+' · '+pmEsc(P.cg)+' · regional '+pmEsc(pmRegDe(P))+'</div>'+
-   '<div style="max-height:66vh;overflow:auto;margin-top:8px"><table class="pm-t"><thead><tr><th>Mês</th><th>Faltas</th><th>Atrasos</th><th>Atestados</th><th>Afastado</th><th>Férias dias</th><th>Absent.</th><th>Banco fim</th><th>Dias (dd/mm)</th><th></th></tr></thead><tbody>';
-  const Z={fD:0,fbD:0,fM:0,aD:0,aM:0,tD:0,tM:0,tE:0,xD:0,feD:0,prev:0,perd:0};
-  hist.forEach(({r,p})=>{if(!p){h+='<tr><td><b>'+r.rotulo+'</b></td><td colspan="9" class="l pm-muted">não está no espelho deste mês</td></tr>';return}
-    const perd=p.fM+p.fbM+p.aM+p.tM;Object.keys(Z).forEach(k=>Z[k]+=k==='perd'?perd:(p[k]||0));
+  for(const r of L){const d=await pmDadosDe(r.competencia);hist.push({r,p:d.find(x=>(x.c||x.n)===key)})}
+  const any=[...hist].reverse().find(x=>x.p);if(!any){pmToast('Colaborador não encontrado nos meses de '+pmAno);return}
+  const P=any.p,EST=['folha do mês','folha de outro mês','mediana do cargo','mediana geral'];
+  let h='<button class="pm-btn pm-x" onclick="pmClose()">Fechar ✕</button><h2>'+pmEsc(P.n)+'</h2><div class="pm-muted" style="font-size:11px">Matrícula '+pmEsc(P.c)+' · '+pmEsc(P.lt)+' · '+pmEsc(P.cg)+' · regional '+pmEsc(pmRegDe(P))+' · salário '+pmR2(P.sal)+' ('+EST[P.est]+') · valor-hora '+pmR2(P.vh)+'</div>'+
+   '<div style="max-height:66vh;overflow:auto;margin-top:8px"><table class="pm-t"><thead><tr><th>Mês</th><th>Faltas</th><th>Atrasos</th><th>Atestados</th><th>Afastado</th><th>Férias</th><th>R$ perdido</th><th>Absent.</th><th>Banco início</th><th>Banco fim</th><th>Banco R$</th><th>Dias (dd/mm)</th><th></th></tr></thead><tbody>';
+  const Z={fD:0,fbD:0,fM:0,fbM:0,aD:0,aM:0,tD:0,tM:0,tE:0,xD:0,xR:0,feD:0,prev:0,perd:0,perdR:0};let first=null,last=null;
+  hist.forEach(({r,p})=>{if(!p){h+='<tr><td><b>'+r.rotulo+'</b></td><td colspan="12" class="l pm-muted">não está no espelho deste mês</td></tr>';return}
+    if(!first)first=p;last=p;Object.keys(Z).forEach(k=>Z[k]+=p[k]||0);
     const dias=[p.dF&&'<span class="pm-red">falta: '+p.dF+'</span>',p.dFb&&'<span class="pm-red">falta no banco: '+p.dFb+'</span>',p.dA&&'<span class="pm-amber">atraso: '+p.dA+'</span>',p.dT&&'<span style="color:#7dd3fc">atestado: '+p.dT+'</span>',p.dX&&'<span style="color:#c4b5fd">afastado: '+p.dX+'</span>'].filter(Boolean).join('<br>');
-    h+='<tr><td><b>'+r.rotulo+'</b><br><span class="pm-muted">'+pmBR(r.periodo_ini).slice(0,5)+'–'+pmBR(r.periodo_fim).slice(0,5)+'</span></td><td>'+(p.fD+p.fbD?pmN(p.fD+p.fbD)+'d · '+pmH(p.fM+p.fbM):'·')+'</td><td>'+(p.aD?pmN(p.aD)+'d · '+pmH(p.aM):'·')+'</td><td>'+(p.tD||p.tP?pmN(p.tE)+' atest. · '+pmN(p.tD)+'d · '+pmH(p.tM):'·')+'</td><td>'+(p.xD?pmN(p.xD)+'d '+(PM.AFAST[p.xT]||''):'·')+'</td><td>'+(p.feD||'·')+'</td><td>'+pmP(p.prev?perd/p.prev:0)+'</td><td class="'+(p.sd<0?'pm-red':'pm-green')+'">'+(p.sd==null?'·':pmN(p.sd,2)+'h')+'</td><td class="pm-days l">'+(dias||'·')+'</td><td>'+(r.pdf_path?'<button class="pm-btn" style="padding:3px 7px" onclick="pmPage(\''+r.competencia+'\',\''+pmEsc(key)+'\')">Espelho</button>':'')+'</td></tr>'});
-  h+='<tr class="tot"><td>Ano '+pmAno+'</td><td>'+pmN(Z.fD+Z.fbD)+'d</td><td>'+pmN(Z.aD)+'d · '+pmH(Z.aM)+'</td><td>'+pmN(Z.tE)+' atest. · '+pmN(Z.tD)+'d · '+pmH(Z.tM)+'</td><td>'+pmN(Z.xD)+'d</td><td>'+pmN(Z.feD)+'</td><td>'+pmP(Z.prev?Z.perd/Z.prev:0)+'</td><td></td><td></td><td></td></tr></tbody></table></div><div id="pmPg" style="margin-top:10px"></div>';
+    const cl=v=>v==null?'':v<0?'pm-red':'pm-green';
+    h+='<tr><td><b>'+r.rotulo+'</b><br><span class="pm-muted">'+pmBR(r.periodo_ini).slice(0,5)+'–'+pmBR(r.periodo_fim).slice(0,5)+'</span></td><td>'+(p.fD+p.fbD?pmN(p.fD+p.fbD)+'d · '+pmR(p.fR+p.fbR):'·')+'</td><td>'+(p.aD?pmN(p.aD)+'d · '+pmH(p.aM)+'<br>'+pmR(p.aR):'·')+'</td><td>'+(p.tE?pmN(p.tE)+' atest. · '+pmN(p.tD)+'d<br>'+pmH(p.tM)+' · '+pmR(p.tR):'·')+'</td><td>'+(p.xD?pmN(p.xD)+'d '+(AFN[p.xT]||'')+'<br>'+pmR(p.xR):'·')+'</td><td>'+(p.feD||'·')+'</td><td>'+pmR(p.perdR)+'</td><td>'+pmP(p.prev?p.perd/p.prev:0)+'</td><td class="'+cl(p.sa)+'">'+(p.sa==null?'·':pmHH(p.sa))+'</td><td class="'+cl(p.sd)+'">'+(p.sd==null?'·':pmHH(p.sd))+'</td><td class="'+cl(p.sd)+'">'+(p.sd==null?'·':pmR(p.sdR))+'</td><td class="pm-days l">'+(dias||'·')+'</td><td>'+(r.pdf_path?'<button class="pm-btn sm" onclick="pmPage(\''+r.competencia+'\',\''+pmEsc(key)+'\')">Espelho</button>':'')+'</td></tr>'});
+  h+='<tr class="tot"><td>Ano '+pmAno+'</td><td>'+pmN(Z.fD+Z.fbD)+'d</td><td>'+pmN(Z.aD)+'d · '+pmH(Z.aM)+'</td><td>'+pmN(Z.tE)+' atest. · '+pmN(Z.tD)+'d</td><td>'+pmN(Z.xD)+'d · '+pmR(Z.xR)+'</td><td>'+pmN(Z.feD)+'</td><td>'+pmR(Z.perdR)+'</td><td>'+pmP(Z.prev?Z.perd/Z.prev:0)+'</td><td>'+(first&&first.sa!=null?pmHH(first.sa):'')+'</td><td>'+(last&&last.sd!=null?pmHH(last.sd):'')+'</td><td>'+(last&&last.sd!=null?pmR(last.sdR):'')+'</td><td></td><td></td></tr></tbody></table></div><div id="pmPg" style="margin-top:10px"></div>';
   pmOpen(h);
 }
 async function pmPage(comp,key){
@@ -387,7 +525,12 @@ async function pmPage(comp,key){
   }catch(e){box.innerHTML='<div class="pm-red">Não consegui abrir o PDF original: '+pmEsc(e.message||e)+'</div>'}
 }
 
-/* ===== Carregar arquivos ===== */
+/* ================= Arquivos ================= */
+function pmRenderArq(){
+  const L=pmRows;let h='<table class="pm-t"><thead><tr><th>Competência</th><th>Período do ponto</th><th>Espelho (PDF)</th><th>Colaboradores</th><th>Folha do mês (R$)</th><th>Enviado</th><th></th></tr></thead><tbody>';
+  L.forEach(r=>{const f=pmFolhaInfo.get(r.competencia);h+='<tr><td class="l"><b>'+r.rotulo+'</b></td><td>'+pmBR(r.periodo_ini)+' a '+pmBR(r.periodo_fim)+'</td><td class="l">'+pmEsc(r.arquivo)+'</td><td>'+pmN(r.pessoas)+'</td><td class="l">'+(f?'✓ '+pmEsc(f.arquivo)+' ('+pmN(f.n)+')':'<span class="pm-amber">sem folha · valor estimado</span>')+'</td><td>'+pmEsc(new Date(r.enviado_em).toLocaleString('pt-BR'))+'<br><span class="pm-muted">'+pmEsc(r.enviado_por_email||'')+'</span></td><td><button class="pm-btn sm" title="Excluir este mês do histórico" onclick="pmDelete(\''+r.competencia+'\')">🗑</button></td></tr>'});
+  pmEl('pmArqT').innerHTML=h+'</tbody></table>';
+}
 function pmProg(t){pmEl('pmProg').textContent=t}
 const pmTick=()=>new Promise(r=>setTimeout(r,0));
 async function pmFiles(list){
@@ -399,18 +542,15 @@ async function pmFiles(list){
       const txt=await PM.pdfText(await f.arrayBuffer(),async(p,n)=>{pmProg(log.concat('Lendo '+f.name+': página '+p+' de '+n+'…').join('\n'));await pmTick()});
       const R=PM.resumir(txt,f.name),old=pmRows.find(x=>x.competencia===R.competencia);
       pmProg(log.concat('Guardando '+R.rotulo+' na base…').join('\n'));
-      await PM.guardar(pmSb,R,f);pmDados.set(R.competencia,R.pessoas);
+      await PM.guardar(pmSb,R,f);pmDados.delete(R.competencia);
       log.push('✓ '+f.name+' → '+R.rotulo+' ('+pmBR(R.ini)+' a '+pmBR(R.fim)+') · '+pmN(R.pessoas.length)+' colaboradores'+(old?' · substituiu o arquivo anterior ('+old.arquivo+')':''));
     }catch(e){console.error(e);log.push('✗ '+f.name+': '+(e.message||e))}
   }
-  pmProg(log.join('\n'));
-  await pmLoadRows();pmStoreScan();
-  const last=log.filter(x=>x.startsWith('✓')).length;if(last)pmToast(last+' espelho(s) gravado(s) no histórico.');
+  pmProg(log.join('\n'));await pmLoadRows();pmStoreScan();
+  const ok=log.filter(x=>x.startsWith('✓')).length;if(ok)pmToast(ok+' espelho(s) gravado(s) no histórico.');
 }
 pmEl('pmFile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';pmFiles(f)});
 const dz=pmEl('pmDrop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('hover')}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('hover')}));dz.addEventListener('drop',e=>pmFiles(e.dataTransfer.files));
-
-/* Espelhos que já estão no bucket privado (enviados pelo módulo Faltas e Atrasos) e ainda não estão no histórico */
 let pmStored=[];
 async function pmStoreScan(){
   if(!pmSb||!pmUser)return;
@@ -426,8 +566,7 @@ async function pmProcessStored(){
     try{pmProg(log.concat('Baixando '+o.name+'…').join('\n'));const dl=await pmSb.storage.from('rh-espelhos').download(path);if(dl.error)throw dl.error;
       const txt=await PM.pdfText(await dl.data.arrayBuffer(),async(p,n)=>{pmProg(log.concat('Lendo '+o.name+': página '+p+' de '+n+'…').join('\n'));await pmTick()});
       const nome=o.name.replace(/\.pdf_\d+\.pdf$/,'.pdf').replace(/_/g,' '),R=PM.resumir(txt,nome),old=pmRows.find(x=>x.competencia===R.competencia);
-      await PM.salvar(pmSb,R,path);pmDados.set(R.competencia,R.pessoas);
-      pmRows=pmRows.filter(x=>x.competencia!==R.competencia).concat([{competencia:R.competencia,arquivo:nome,pdf_path:path}]);
+      await PM.salvar(pmSb,R,path);pmDados.delete(R.competencia);
       log.push('✓ '+nome+' → '+R.rotulo+' ('+pmBR(R.ini)+' a '+pmBR(R.fim)+') · '+pmN(R.pessoas.length)+' colaboradores'+(old&&old.pdf_path!==path?' · substituiu '+old.arquivo:''));
     }catch(e){console.error(e);log.push('✗ '+o.name+': '+(e.message||e))}}
   pmProg(log.join('\n'));await pmLoadRows();pmStoreScan();
@@ -438,23 +577,63 @@ async function pmDelete(comp){
   pmDados.delete(comp);if(pmView===comp)pmView='ano';await pmLoadRows();pmStoreScan();pmToast(r.rotulo+' excluído do histórico.');
 }
 
-/* ===== Exportar ===== */
-function pmPersonRow(p){return {Colaborador:p.n,Matrícula:p.c,'Loja/lotação':p.lt,Cargo:p.cg,Regional:pmRegDe(p),'Faltas p/ desconto (dias)':p.fD,'Faltas (h)':+(p.fM/60).toFixed(2),'Falta no banco (dias)':p.fbD,'Falta no banco (h)':+(p.fbM/60).toFixed(2),'Atrasos (dias)':p.aD,'Atrasos (h)':+(p.aM/60).toFixed(2),'Atestados entregues':p.tE,'Atestado (dias)':p.tD,'Atestado de horas (dias)':p.tP,'Atestado (h)':+(p.tM/60).toFixed(2),'Afastado (dias)':p.xD,'Tipo afastamento':PM.AFAST[p.xT]||'','Férias (dias)':p.feD,'Horas previstas':+(p.prev/60).toFixed(2),'Horas perdidas':+(p.perd/60).toFixed(2),'Absenteísmo %':+((p.prev?p.perd/p.prev:0)*100).toFixed(2),'Banco de horas (último mês)':p.sd,'Meses no espelho':p.meses.length}}
-function pmMonthRow(label,t){return {Competência:label,'Colaboradores':t.pessoas,'Faltas pessoas':t.falta.pessoas,'Faltas dias':t.falta.dias,'Faltas h':+(t.falta.min/60).toFixed(2),'Falta no banco dias':t.falta.banco.dias,'Falta no banco h':+(t.falta.banco.min/60).toFixed(2),'Atrasos pessoas':t.atraso.pessoas,'Atrasos dias':t.atraso.dias,'Atrasos h':+(t.atraso.min/60).toFixed(2),'Atestados pessoas':t.atestado.pessoas,'Atestados entregues':t.atestado.episodios,'Atestados dias':t.atestado.dias,'Atestados h':+(t.atestado.min/60).toFixed(2),'Afastados pessoas':t.afast.pessoas,'INSS':t.afast.tipos.INSS.pessoas,'Acidente':t.afast.tipos.ACID.pessoas,'Maternidade':t.afast.tipos.MAT.pessoas,'Afastamento dias':t.afast.dias,'Férias pessoas':t.ferias.pessoas,'Horas previstas':+(t.prevMin/60).toFixed(2),'Horas perdidas':+(t.perdidoMin/60).toFixed(2),'Absenteísmo %':+(t.absenteismo*100).toFixed(2)}}
+/* ================= Relatório (mês ou ano) ================= */
+function pmRepTable(cols,rows,tot,firstH){
+  let h='<table><thead><tr><th>'+firstH+'</th>'+cols.map(c=>'<th>'+c.h+'</th>').join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr><td class="l">'+r.k+'</td>'+cols.map(c=>'<td>'+FMT[c.f](c.v(r.T))+'</td>').join('')+'</tr>'});
+  if(tot)h+='<tr class="tot"><td class="l">'+tot.k+'</td>'+cols.map(c=>'<td>'+FMT[c.f](c.v(tot.T))+'</td>').join('')+'</tr>';
+  return h+'</tbody></table>';
+}
+function pmRepPeople(L,m,lim){const cols=PCOLS[m];let h='<table><thead><tr><th>Colaborador</th><th>Loja / lotação</th><th>Cargo</th>'+cols.map(c=>'<th>'+c.h+'</th>').join('')+'</tr></thead><tbody>';
+  L.slice(0,lim).forEach(p=>{h+='<tr><td class="l">'+pmEsc(p.n)+' <span class="mut">'+pmEsc(p.c)+'</span></td><td class="l">'+pmEsc(p.lt)+'</td><td class="l">'+pmEsc(p.cg)+'</td>'+cols.map(c=>'<td>'+FMT[c.f](c.v(p))+'</td>').join('')+'</tr>'});
+  h+='<tr class="tot"><td class="l" colspan="3">Total '+(L.length>lim?'(todos os '+pmN(L.length)+')':'('+pmN(L.length)+')')+'</td>'+cols.map(c=>'<td>'+(c.sum?FMT[c.f](L.reduce((s,p)=>s+(+c.v(p)||0),0)):'')+'</td>').join('')+'</tr>';return h+'</tbody></table>'}
+function pmRepCards(list){return '<div class="cards">'+list.map(o=>'<div class="card" style="border-top-color:'+o.c+'"><div class="ct">'+o.t+'</div><div class="cv" style="color:'+o.c+'">'+o.v+(o.u?' <small>'+o.u+'</small>':'')+'</div><div class="kv">'+o.kv.map(x=>'<span>'+x[0]+'<b>'+x[1]+'</b></span>').join('')+'</div><div class="cp">'+pmCmpTags(o.fv,o.lb!==false,o.ini).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')+'</div></div>').join('')+'</div>'}
+function pmReport(){
+  if(!pmV){pmToast('Nada para imprimir ainda.');return}
+  const V=pmV,T=V.T,logo=new URL('logo-esposende.jpg',location.href).href;pmGroups();
+  const yT=pmTot(pmAgg(V.L.map(r=>[r.competencia,pmDados.get(r.competencia)])).filter(pmFilterFn(V.P)));
+  const mrows=V.L.map(r=>({k:r.rotulo,T:V.month.get(r.competencia).T}));
+  const sec=(t,b)=>'<section><h2>'+t+'</h2>'+b+'</section>';
+  const srt=f=>(a,b)=>f(b)-f(a);
+  let b='';
+  b+=sec('1 · Resumo do período',pmRepCards(pmCardDefs('geral'))+pmRepCards([pmCardDefs('banco')[1],pmCardDefs('banco')[2],pmCardDefs('banco')[3],pmCardDefs('atest')[2]]));
+  b+=sec('2 · Mês a mês '+pmAno+' (valores ao salário da folha do mês)',pmRepTable(GCOLS.geral,mrows,{k:'Acumulado '+pmAno,T:yT},'Competência'));
+  b+=sec('3 · Faltas e atrasos',pmRepTable(GCOLS.fa,mrows,{k:'Acumulado '+pmAno,T:yT},'Competência')+'<h3>Maiores valores no período</h3>'+pmRepPeople(V.ppl.filter(PFILT.fa).sort(srt(PSORT.fa)),'fa',25));
+  b+=sec('4 · Atestados','<div class="two"><div><h3>Atestados por colaborador</h3>'+pmDistTable(T).replace(/ class="click" onclick="[^"]*"/g,'').replace(/<span class="pm-bar"[^>]*><\/span>/g,'')+'</div><div><h3>Por regional</h3>'+pmRepTable(GCOLS.atest,pmGR.sort(srt(g=>g.T.atest.R)),{k:'Total',T},'Regional')+'</div></div><h3>Mês a mês</h3>'+pmRepTable(GCOLS.atest,mrows,{k:'Acumulado '+pmAno,T:yT},'Competência')+'<h3>Quem mais entregou atestados</h3>'+pmRepPeople(V.ppl.filter(PFILT.atest).sort(srt(PSORT.atest)),'atest',30));
+  b+=sec('5 · Afastados',pmRepCards(pmCardDefs('afast'))+pmRepTable(GCOLS.afast,mrows,{k:'Acumulado '+pmAno,T:yT},'Competência')+'<h3>Colaboradores afastados</h3>'+pmRepPeople(V.ppl.filter(PFILT.afast).sort(srt(PSORT.afast)),'afast',60));
+  b+=sec('6 · Banco de horas',pmRepTable(GCOLS.banco,mrows,null,'Fim de')+'<h3>Por regional · posição de '+pmBR(V.fim)+'</h3>'+pmRepTable(GCOLS.banco,pmGR.sort(srt(g=>-g.T.banco.fim.neg.R)),{k:'Total',T},'Regional')+'<h3>Maiores saldos negativos</h3>'+pmRepPeople(V.ppl.filter(p=>p.sdF<0).sort(srt(PSORT.banco)),'banco',25));
+  b+=sec('7 · Por regional e lojas',pmRepTable(GCOLS.geral,pmGR.sort(srt(g=>g.T.perdR)),{k:'Total',T},'Regional')+'<h3>20 lojas/departamentos com maior valor perdido</h3>'+pmRepTable(GCOLS.geral,pmGL.sort(srt(g=>g.T.perdR)).slice(0,20),null,'Loja / lotação'));
+  b+=sec('8 · Regras e fontes','<ul class="rg">'+Object.entries(PM_REGRA).map(([k,v])=>'<li>'+v+'</li>').join('')+'<li>Fonte: espelho de ponto do AbsisRH (PDF mensal) e salário contratual (verba 2004) da folha do mesmo mês; sem folha do mês, folha mais próxima; sem salário, mediana do cargo (estimado). Faltas, atestados (ATES/ATEH) conferidos com os totais do AbsisRH.</li></ul>');
+  const css='@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{font:9.5px/1.35 Arial,sans-serif;color:#111;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #1d3c6e;padding-bottom:6px;margin-bottom:8px}header img{height:36px}header h1{font-size:15px;margin:0}header .s{color:#555;font-size:10px}header .r{margin-left:auto;text-align:right;color:#555;font-size:9px}section{margin:0 0 10px;break-inside:auto}h2{font-size:12px;color:#1d3c6e;border-bottom:1px solid #c9d3e3;padding-bottom:2px;margin:10px 0 6px}h3{font-size:10.5px;margin:8px 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:6px}th{background:#eef2f7;font-size:8.5px;text-transform:uppercase;text-align:right;padding:3px 4px;border-bottom:1px solid #bbb}td{padding:2.5px 4px;border-bottom:1px solid #e3e7ee;text-align:right;white-space:nowrap}th:first-child,td.l{text-align:left;white-space:normal}tr.tot td{font-weight:700;background:#eef2f7;border-top:1.5px solid #888}tr{break-inside:avoid}.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}.cards:has(.card:nth-child(4):last-child){grid-template-columns:repeat(4,1fr)}.card{border:1px solid #c9d3e3;border-top:3px solid #3b82f6;border-radius:5px;padding:6px 7px;break-inside:avoid}.ct{font-size:8.5px;text-transform:uppercase;color:#444;font-weight:700}.cv{font-size:17px;font-weight:800;margin:2px 0}.cv small{font-size:9px;color:#555}.kv{display:flex;gap:8px;flex-wrap:wrap;font-size:8px;color:#666}.kv b{display:block;color:#111;font-size:9.5px}.cp{font-size:8px;color:#555;margin-top:3px}.two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.mut{color:#777}.rg{margin:0;padding-left:16px}.rg li{margin:2px 0}.pm-muted{color:#777}';
+  const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório · faltas, atrasos, atestados, afastados e banco · '+pmEsc(V.label)+'</title><style>'+css+'</style></head><body><header><img src="'+logo+'" alt="Esposende"><div><h1>Faltas, atrasos, atestados, afastados e banco de horas</h1><div class="s">'+pmEsc(V.label)+' · '+pmEsc(V.per)+(V.q?' · filtro: '+pmEsc(V.q):'')+' · '+pmN(T.pessoas)+' colaboradores</div></div><div class="r">Auditoria de RH · Esposende<br>Gerado em '+new Date().toLocaleString('pt-BR')+'</div></header>'+b+'<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>';
+  const w=window.open('','_blank');if(!w){pmToast('Libere pop-ups para abrir o relatório.');return}w.document.open();w.document.write(html);w.document.close();
+}
+function pmPrintModal(){if(!pmModalRows)return;const logo=new URL('logo-esposende.jpg',location.href).href,w=window.open('','_blank');if(!w){pmToast('Libere pop-ups para imprimir.');return}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+pmModalRows.title.replace(/<[^>]+>/g,'')+'</title><style>@page{size:A4 landscape;margin:9mm}body{font:9.5px Arial;color:#111}header{display:flex;gap:12px;align-items:center;border-bottom:2px solid #1d3c6e;margin-bottom:8px;padding-bottom:5px}header img{height:32px}table{width:100%;border-collapse:collapse}th{background:#eef2f7;font-size:8.5px;text-align:right;padding:3px}td{padding:2.5px 4px;border-bottom:1px solid #e3e7ee;text-align:right}th:first-child,td.l{text-align:left}tr.tot td{font-weight:700;background:#eef2f7}.mut{color:#777}</style></head><body><header><img src="'+logo+'"><div><b>'+pmModalRows.title+'</b><br><span class="mut">'+pmEsc(pmEl('pmBase').textContent)+' · gerado em '+new Date().toLocaleString('pt-BR')+'</span></div></header>'+pmRepPeople(pmModalRows.L,pmModalRows.m,5000)+'<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>');w.document.close()}
+
+/* ================= Excel ================= */
+function pmPersonRow(p){return {Colaborador:p.n,Matrícula:p.c,'Loja/lotação':p.lt,Cargo:p.cg,Regional:pmRegDe(p),'Salário':+(p.sal||0).toFixed(2),'Valor-hora':+(p.vh||0).toFixed(2),'Origem do salário':['folha do mês','folha de outro mês','mediana do cargo','mediana geral'][p.est]||'',
+  'Faltas desconto (dias)':p.fD,'Faltas (h)':+(p.fM/60).toFixed(2),'Falta no banco (dias)':p.fbD,'Falta no banco (h)':+(p.fbM/60).toFixed(2),'R$ faltas':+(p.fR+p.fbR).toFixed(2),'Atrasos (dias)':p.aD,'Atrasos (h)':+(p.aM/60).toFixed(2),'R$ atrasos':+p.aR.toFixed(2),
+  'Atestados entregues':p.tE,'Atestado (dias)':p.tD,'Atestado de horas':p.tP,'Atestado (h)':+(p.tM/60).toFixed(2),'R$ atestados':+p.tR.toFixed(2),'Afastado (dias)':p.xD,'Tipo afastamento':AFN[p.xT]||'','R$ afastado':+p.xR.toFixed(2),'Férias (dias)':p.feD,
+  'Horas previstas':+(p.prev/60).toFixed(2),'Horas perdidas':+(p.perd/60).toFixed(2),'R$ perdido':+p.perdR.toFixed(2),'Absenteísmo %':+((p.prev?p.perd/p.prev:0)*100).toFixed(2),'Banco início (h)':p.saI,'Banco fim (h)':p.sdF,'Banco fim R$':+(p.sdFR||0).toFixed(2),'Meses':p.meses.length}}
+function pmTRow(k,T){return {Período:k,Colaboradores:T.pessoas,'Faltas pessoas':T.falta.p,'Faltas dias':T.falta.d,'Faltas h':+(T.falta.m/60).toFixed(2),'Falta no banco dias':T.falta.b.d,'R$ faltas':+(T.falta.R+T.falta.b.R).toFixed(2),'Atrasos pessoas':T.atraso.p,'Atrasos dias':T.atraso.d,'Atrasos h':+(T.atraso.m/60).toFixed(2),'R$ atrasos':+T.atraso.R.toFixed(2),
+  'Com atestado':T.atest.p,'Atestados entregues':T.atest.ep,'3 ou mais atestados':T.atest.reinc,'Atestado dias':T.atest.d,'Atestado h':+(T.atest.m/60).toFixed(2),'R$ atestados':+T.atest.R.toFixed(2),'Afastados':T.afast.p,'INSS':T.afast.t.INSS.p,'Acidente':T.afast.t.ACID.p,'Maternidade':T.afast.t.MAT.p,'Afastamento dias':T.afast.d,'R$ afastados':+T.afast.R.toFixed(2),
+  'Absenteísmo %':+(T.abs*100).toFixed(2),'R$ perdido':+T.perdR.toFixed(2),'Banco negativo pessoas':T.banco.fim.neg.p,'Banco negativo h':+T.banco.fim.neg.h.toFixed(2),'Banco negativo R$':+T.banco.fim.neg.R.toFixed(2),'Banco positivo pessoas':T.banco.fim.pos.p,'Banco positivo h':+T.banco.fim.pos.h.toFixed(2),'Banco positivo R$':+T.banco.fim.pos.R.toFixed(2)}}
 function pmXlsxOk(){if(window.XLSX)return true;pmToast('A biblioteca do Excel ainda está carregando; tente de novo em instantes.');return false}
-async function pmExcel(){
-  if(!pmAgg||!pmXlsxOk())return;const wb=XLSX.utils.book_new(),L=pmDoAno();
-  const m=L.map(r=>pmMonthRow(r.rotulo,r.totais));if(L.length>1){const all=await pmAggregate(L.map(x=>x.competencia));m.push(pmMonthRow('Acumulado '+pmAno,pmViewTotals(L,all)))}
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(m),'Mês a mês');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pmAgg.ppl.map(pmPersonRow)),'Colaboradores');
-  const g=G=>G.map(x=>({Grupo:x.k,Colaboradores:x.n,'Horas previstas':+(x.prev/60).toFixed(2),'Horas perdidas':+(x.perd/60).toFixed(2),'Absenteísmo %':+((x.prev?x.perd/x.prev:0)*100).toFixed(2),'Faltas dias':x.fD,'Atrasos h':+(x.aM/60).toFixed(2),'Atestados dias':x.tD,'Afastados':x.x}));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(g(pmGL)),'Lojas');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(g(pmGR)),'Regionais');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Esposende · Auditoria RH · Faltas, atrasos, atestados e afastados'],['Visão',pmAgg.label],['Base',pmEl('pmBase').textContent],['Emitido em',new Date().toLocaleString('pt-BR')],[],['Regras'],...Object.values(PM_COLS).map(c=>[c.t,c.regra])]),'Regras');
-  XLSX.writeFile(wb,'Faltas_atrasos_atestados_afastados_'+(pmView==='ano'?'acumulado_'+pmAno:pmView)+'.xlsx');
+function pmExcel(){
+  if(!pmV||!pmXlsxOk())return;const V=pmV,wb=XLSX.utils.book_new();pmGroups();
+  const yT=pmTot(pmAgg(V.L.map(r=>[r.competencia,pmDados.get(r.competencia)])).filter(pmFilterFn(V.P)));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(V.L.map(r=>pmTRow(r.rotulo,V.month.get(r.competencia).T)).concat([pmTRow('Acumulado '+pmAno,yT)])),'Mês a mês');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(V.ppl.map(pmPersonRow)),'Colaboradores');
+  const lab=['Nenhum','1','2','3','4','5 ou mais'];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(V.T.atest.dist.map((b,i)=>({'Atestados no período':lab[i],Pessoas:b.p,'% quadro':+((V.T.pessoas?b.p/V.T.pessoas:0)*100).toFixed(1),Atestados:b.ep,Dias:b.d,Horas:+(b.m/60).toFixed(2),Valor:+b.R.toFixed(2)}))),'Atestados por colaborador');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pmGR.map(g=>pmTRow(g.k,g.T))),'Regionais');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pmGL.map(g=>pmTRow(g.k,g.T))),'Lojas');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Esposende · Auditoria RH · Faltas, atrasos, atestados, afastados e banco de horas'],['Visão',V.label],['Filtro',V.q||'—'],['Emitido em',new Date().toLocaleString('pt-BR')],[],['Regras'],...Object.values(PM_REGRA).map(v=>[v])]),'Regras');
+  XLSX.writeFile(wb,'Faltas_atestados_afastados_banco_'+(pmView==='ano'?'acumulado_'+pmAno:pmView)+'.xlsx');
 }
 function pmExcelModal(){if(!pmModalRows||!pmXlsxOk())return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pmModalRows.L.map(pmPersonRow)),'Lista');XLSX.writeFile(wb,'Lista_'+(pmView==='ano'?'acumulado_'+pmAno:pmView)+'.xlsx')}
-function pmPrint(){window.print()}
 
+if(URLP.get('q'))pmEl('pmQ').value=URLP.get('q');
+pmMenu(pmMenuAt);
 pmInit();
 </script>
 </body>
