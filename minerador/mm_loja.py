@@ -7,6 +7,7 @@ a pagina/JSON do produto anunciado e a politica de envio. Nada e inventado: se u
 foi encontrada, o campo fica vazio e o agente NAO penaliza (entra como 'sem evidencia').
 """
 import gzip
+import zlib
 import json
 import re
 import time
@@ -39,11 +40,15 @@ def baixar(url, timeout=20, max_bytes=3_000_000, aceitar="text/html,application/
                                                    "Accept-Language": "en-US,en;q=0.9",
                                                    "Accept-Encoding": "gzip"})
         with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+            status, final = r.status, r.geturl()
             dados = r.read(max_bytes)
             if r.headers.get("Content-Encoding") == "gzip":
-                dados = gzip.decompress(dados)
+                try:   # tolera conteudo cortado pelo limite de bytes
+                    dados = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(dados)
+                except Exception:
+                    dados = b""
             cs = r.headers.get_content_charset() or "utf-8"
-            return r.status, dados.decode(cs, errors="replace"), r.geturl()
+            return status, dados.decode(cs, errors="replace"), final
     except urllib.error.HTTPError as e:
         return e.code, "", str(e)
     except Exception as e:
