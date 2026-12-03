@@ -201,7 +201,8 @@ MARCAS_FAMOSAS = [
     "procter", "unilever", "beiersdorf", "vaseline", "eucerin", "cetaphil", "bioderma", "vichy", "skinceuticals",
     "drunk elephant", "the ordinary", "paula's choice", "glossier", "fenty", "rare beauty", "charlotte tilbury",
     "beauty of joseon", "laneige", "innisfree", "sulwhasoo", "vt cosmetics", "anua", "torriden", "round lab",
-    "hydro flask", "fitbit", "good feet", "goodfeet", "apple", "samsung", "garmin", "whoop", "oura", "renpho", "comfytemp", "vive health",
+    "hydro flask", "fitbit", "good feet", "goodfeet", "nordstrom", "macy's", "macys", "kohl's", "kohls",
+    "bloomingdale's", "saks", "qvc", "hsn", "laura geller", "it cosmetics", "e.l.f.", "elf cosmetics", "nyx", "apple", "samsung", "garmin", "whoop", "oura", "renpho", "comfytemp", "vive health",
 ]
 _MARCA_RX = re.compile(r"(?<![a-z])(" + "|".join(re.escape(m) for m in MARCAS_FAMOSAS) + r")(?![a-z])", re.I)
 

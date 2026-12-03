@@ -559,7 +559,13 @@ def url_anunciante(page_id, pais):
 
 def ignorar(nome):
     n = (nome or "").lower().strip()
-    return any(n == x or n.startswith(x + " ") or n.startswith(x + "(") for x in IGNORAR_ANUNCIANTES)
+    if any(n == x or n.startswith(x + " ") or n.startswith(x + "(") for x in IGNORAR_ANUNCIANTES):
+        return True
+    try:   # marcas famosas / grandes redes: referencia de tendencia, nunca revenda -> nao gasta leitura na fase 2
+        import mm_texto
+        return bool(mm_texto.marca_famosa(nome))
+    except Exception:
+        return False
 
 
 # --------------------------------------------------------------------------
