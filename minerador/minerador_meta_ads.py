@@ -1263,7 +1263,8 @@ def fases_inteligencia(ag, ctx, col, args):
         for r in ag.q("select distinct link_loja from unidades where id in (select id from unidades where segmento_ok=1 "
                       "and link_loja!='' order by coalesce(ss,0)+coalesce(ds,0) desc limit 10)"):
             st, _, _ = ML.baixar(r["link_loja"], timeout=20, max_bytes=50000)
-            ag.registrar_auditoria("link-loja", r["link_loja"], 200 <= st < 400, f"HTTP {st}")
+            ag.registrar_auditoria("link-loja", r["link_loja"], 200 <= st < 400 or st == 429,
+                                   f"HTTP {st}" + (" (loja no ar; limitou o acesso automatico)" if st == 429 else ""))
         for r in ag.q("select distinct url from fornecedores where ts > ?", time.time() - 6 * 3600):
             st, _, _ = ML.baixar(r["url"], timeout=20, max_bytes=50000)
             ag.registrar_auditoria("link-aliexpress", r["url"], 200 <= st < 400, f"HTTP {st}")
