@@ -262,7 +262,8 @@ _EXCLUSOES = [
         r"flags?|kitchen|knives|vacuum cleaners?|cleaning|detergent|laundry|lawn|fishing|hunting|guns?|"
         r"endoscopes?|cameras?|stickers?|decals?|silver|polish(?:ing)? cloth|tarnish|microphones?|mic|"
         r"phone cases?|chargers?|car seats?|tools?|screwdrivers?|keychains?|wallets?|backpacks?|"
-        r"free scan|refit|in[- ]store|store near you|locations? near)\b",
+        r"free scan|refit|in[- ]store|store near you|locations? near|art pens?|drawing|painting|crafts?|"
+        r"coloring|scrapbook\w*|diamond painting)\b",
         re.I)),
 ]
 _DOMINIO_EXCLUI = re.compile(

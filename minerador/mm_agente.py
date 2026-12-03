@@ -790,7 +790,7 @@ class Agente:
             (ss["iniciados"].get("3d") or 0) >= 3
         radar_hist = False
         j = ss["janelas"].get("7d") or ss["janelas"].get("3d")
-        if j and j["abs"] >= 5 and (j["pct"] or 0) >= 30:
+        if j and not ss["provisorio"] and j["abs"] >= 5 and (j["pct"] or 0) >= 30:
             radar_hist = True
         if drop:
             if tend == "HISTORICO INSUFICIENTE":
