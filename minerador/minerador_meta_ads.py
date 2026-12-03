@@ -1375,13 +1375,14 @@ def agendar_windows(remover=False):
     import subprocess
     bat = os.path.join(PASTA, "MINERADOR_META_RODAR.bat")
     for i in range(1, 4):
-        subprocess.run(["schtasks", "/delete", "/tn", f"MineradorDropEscalando_{i}", "/f"], capture_output=True)
+        subprocess.run(["schtasks", "/delete", "/tn", f"MineradorDropEscalando_{i}", "/f"], capture_output=True,
+                       encoding="cp850", errors="replace")
     if remover:
         log("Tarefas agendadas removidas.")
         return
     for i, h in enumerate(agenda()["coletas"][:3], 1):
         r = subprocess.run(["schtasks", "/create", "/tn", f"MineradorDropEscalando_{i}", "/sc", "daily", "/st", h,
-                            "/tr", f'"{bat}" auto', "/f"], capture_output=True, text=True)
+                            "/tr", f'"{bat}" auto', "/f"], capture_output=True, encoding="cp850", errors="replace")
         log(f"Tarefa {i} ({h}): {'ok' if r.returncode == 0 else r.stderr.strip() or r.stdout.strip()}")
     log("O radar de novidades roda dentro da coleta quando completar 48 h. Para mudar horarios: agenda_minerador.json")
 
